@@ -9,6 +9,8 @@ import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
 import android.view.Display
@@ -28,6 +30,12 @@ import android.widget.Toast
 import kotlin.math.abs
 
 class AutoKeyboardIme : InputMethodService() {
+    companion object {
+        // The running keyboard, if AutoKeyboard is the selected one.
+        var instance: AutoKeyboardIme? = null
+            private set
+    }
+
     private val rows = mutableListOf<List<Button>>()
     private val heldKeys = mutableSetOf<Int>()
     private var row = 0
@@ -41,6 +49,7 @@ class AutoKeyboardIme : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         Prefs.store(this).registerOnSharedPreferenceChangeListener(prefsListener)
         updateBubble()
     }
@@ -48,6 +57,7 @@ class AutoKeyboardIme : InputMethodService() {
     override fun onDestroy() {
         Prefs.store(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
         removeBubble()
+        instance = null
         super.onDestroy()
     }
 
@@ -143,6 +153,20 @@ class AutoKeyboardIme : InputMethodService() {
                 if (!isInputViewShown) toast("Android wouldn't open the keyboard here")
             }, 800L)
         }
+    }
+
+    // Ask Android to show the keyboard, and open the window ourselves if it refuses.
+    fun forceShow() {
+        if (Build.VERSION.SDK_INT >= 28) requestShowSelf(0)
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (!isInputViewShown) {
+                try {
+                    showWindow(true)
+                } catch (e: RuntimeException) {
+                    toast("Android wouldn't open the keyboard here")
+                }
+            }
+        }, 500L)
     }
 
     private fun toast(message: String) {

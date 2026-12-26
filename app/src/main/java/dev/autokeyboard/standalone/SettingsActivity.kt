@@ -32,6 +32,8 @@ class SettingsActivity : Activity() {
             }
         })
         root.addView(TextView(this).apply { text="For games that don't open the keyboard. Needs permission to display over other apps. Tap to open or close, drag to move."; textSize=13f })
+        root.addView(Button(this).apply { text="Turn on triple-press Start"; setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } })
+        root.addView(TextView(this).apply { text="Press Start 3 times quickly to open the keyboard."; textSize=13f })
         section(root,"Controller")
         root.addView(Switch(this).apply { text="Enable Joy-Con / gamepad navigation"; isChecked=Prefs.gamepad(this@SettingsActivity); setOnCheckedChangeListener { _,v -> Prefs.setGamepad(this@SettingsActivity,v) } })
         root.addView(TextView(this).apply { text="D-pad: move between keys   A: select   B: delete   X: shift   Y: space   Start: hide"; textSize=13f; setPadding(0,4,0,8) })
