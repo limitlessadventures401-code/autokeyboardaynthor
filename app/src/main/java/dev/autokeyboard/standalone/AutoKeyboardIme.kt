@@ -1,16 +1,17 @@
 package dev.autokeyboard.standalone
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
 import android.view.Display
@@ -41,7 +42,9 @@ class AutoKeyboardIme : InputMethodService() {
     private var row = 0
     private var column = 0
     private var shifted = false
-    private var symbols = false
+    private var capsLock = false
+    private var lastShift = 0L
+    private var page = "letters"
     private var root: LinearLayout? = null
     private var bubble: View? = null
     private var bubbleWindow: WindowManager? = null
@@ -84,8 +87,8 @@ class AutoKeyboardIme : InputMethodService() {
             button.text = "⌨"
             button.textSize = 24f
             button.gravity = Gravity.CENTER
-            button.setTextColor(Color.WHITE)
-            button.background = keyBackground(false)
+            button.setTextColor(Themes.textOn(Themes.current(this).key))
+            button.background = Themes.shape(this, Themes.current(this).key)
             button.alpha = 0.6f
             val params = WindowManager.LayoutParams(
                 dp(48), dp(48),
@@ -177,7 +180,6 @@ class AutoKeyboardIme : InputMethodService() {
         val view = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(5, 5, 5, 5)
-            setBackgroundColor(Color.rgb(25, 28, 35))
         }
         root = view
         rebuild()
@@ -203,10 +205,12 @@ class AutoKeyboardIme : InputMethodService() {
         super.onStartInputView(info, restarting)
         if (!restarting) {
             val kind = (info?.inputType ?: 0) and InputType.TYPE_MASK_CLASS
-            symbols = kind == InputType.TYPE_CLASS_NUMBER ||
+            val numeric = kind == InputType.TYPE_CLASS_NUMBER ||
                 kind == InputType.TYPE_CLASS_PHONE ||
                 kind == InputType.TYPE_CLASS_DATETIME
+            page = if (numeric) "symbols" else "letters"
             shifted = false
+            capsLock = false
             row = 0
             column = 0
         }
@@ -217,55 +221,78 @@ class AutoKeyboardIme : InputMethodService() {
         val view = root ?: return
         view.removeAllViews()
         rows.clear()
+        view.setBackgroundColor(Themes.current(this).background)
 
         val top = LinearLayout(this).apply { gravity = Gravity.END }
-        top.addView(makeButton("⌄") { requestHideSelf(0) })
+        top.addView(makeButton("⌄", keyColor("⌄")) { requestHideSelf(0) })
         view.addView(top)
 
-        val letters = if (symbols) listOf(
-            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
-            listOf("@", "#", "$", "%", "&", "-", "+", "(", ")", "/"),
-            listOf("=", "*", "\"", "'", ":", ";", "!", "?", "_", "⌫")
-        ) else listOf(
-            "qwertyuiop".map { it.toString() },
-            "asdfghjkl".map { it.toString() },
-            listOf("⇧") + "zxcvbnm".map { it.toString() } + "⌫"
-        )
-        val bottom = listOf(if (symbols) "ABC" else "?123", ",", "space", ".", "↵")
-
-        (letters + listOf(bottom)).forEach { labels ->
-            val line = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
+        if (page == "phrases") {
+            val phrases = Prefs.phrases(this)
+            phrases.chunked(4).forEach { group ->
+                addRow(view, group.map { phrase ->
+                    val color = if (phrase.color != 0) phrase.color else Themes.current(this).key
+                    Key(phrase.label, 1f, color) { say(phrase) }
+                })
             }
-            val buttons = labels.map { label ->
-                val shown = if (shifted && !symbols && label.length == 1) label.uppercase() else label
-                val button = makeButton(shown) { press(label) }
-                val weight = when (label) {
-                    "space" -> 4f
-                    "⇧", "⌫" -> 1.35f
-                    else -> 1f
-                }
-                val params = LinearLayout.LayoutParams(0, dp(Prefs.height(this)), weight)
-                params.setMargins(2, 3, 2, 3)
-                line.addView(button, params)
-                if (label == "⌫") repeatWhileHeld(button)
-                button
-            }
-            rows.add(buttons)
-            view.addView(line)
+        } else {
+            if (Prefs.gameKeys(this)) addRow(view, Keys.game.map { plainKey(it) })
+            if (page == "letters" && Prefs.numberRow(this)) addRow(view, Keys.numbers.map { plainKey(it) })
+            val layout = if (page == "symbols") Keys.symbols else Keys.letters
+            layout.forEach { labels -> addRow(view, labels.map { plainKey(it) }) }
         }
+        addRow(view, Keys.bottom(page).map { plainKey(it) })
         highlight()
     }
 
-    private fun makeButton(label: String, action: () -> Unit): Button {
+    private class Key(val label: String, val weight: Float, val color: Int, val action: () -> Unit)
+
+    private fun plainKey(id: String): Key {
+        val shown = when {
+            id == "⇧" && capsLock -> "⇪"
+            shifted && page == "letters" && id.length == 1 -> id.uppercase()
+            else -> id
+        }
+        val weight = when (id) {
+            "space" -> 4f
+            "⇧", "⌫" -> 1.35f
+            else -> 1f
+        }
+        return Key(shown, weight, keyColor(id)) { press(id) }
+    }
+
+    private fun keyColor(id: String): Int {
+        val custom = Prefs.keyColor(this, id)
+        return if (custom != 0) custom else Themes.current(this).key
+    }
+
+    private fun addRow(view: LinearLayout, keys: List<Key>) {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val buttons = keys.map { key ->
+            val button = makeButton(key.label, key.color, key.action)
+            val params = LinearLayout.LayoutParams(0, dp(Prefs.height(this)), key.weight)
+            params.setMargins(2, 3, 2, 3)
+            line.addView(button, params)
+            if (key.label == "⌫") repeatWhileHeld(button)
+            button
+        }
+        rows.add(buttons)
+        view.addView(line)
+    }
+
+    private fun makeButton(label: String, color: Int, action: () -> Unit): Button {
         val button = Button(this)
         button.text = label
-        button.textSize = if (label == "space") 13f else 17f
+        button.textSize = if (label.length > 1) 13f else 17f
+        button.maxLines = 1
         button.isAllCaps = false
-        button.setTextColor(Color.WHITE)
+        button.setTextColor(Themes.textOn(color))
         button.typeface = Typeface.DEFAULT_BOLD
-        button.background = keyBackground(false)
+        button.tag = color
+        button.background = Themes.shape(this, color)
         button.minHeight = 0
         button.minimumHeight = 0
         button.minWidth = 0
@@ -292,21 +319,46 @@ class AutoKeyboardIme : InputMethodService() {
         }
     }
 
-    private fun press(label: String) {
-        when (label) {
+    private fun press(id: String) {
+        when (id) {
             "⌫" -> delete()
             "⇧" -> toggleShift()
-            "?123", "ABC" -> {
-                symbols = !symbols
-                rebuild()
-            }
+            "?123" -> open("symbols")
+            "ABC" -> open("letters")
+            "★" -> open(if (page == "phrases") "letters" else "phrases")
             "space" -> type(" ")
             "↵" -> sendKeyChar('\n')
+            "Esc" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_ESCAPE)
+            "Tab" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_TAB)
+            "←" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_LEFT)
+            "↑" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_UP)
+            "↓" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_DOWN)
+            "→" -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_RIGHT)
+            "Paste" -> paste()
             else -> {
-                type(if (shifted && !symbols) label.uppercase() else label)
-                if (shifted) toggleShift()
+                type(if (shifted && page == "letters") id.uppercase() else id)
+                if (shifted && !capsLock) {
+                    shifted = false
+                    rebuild()
+                }
             }
         }
+    }
+
+    private fun open(next: String) {
+        page = next
+        rebuild()
+    }
+
+    private fun say(phrase: Phrase) {
+        type(phrase.text)
+        if (phrase.enter) sendKeyChar('\n')
+    }
+
+    private fun paste() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+        if (text.isNullOrEmpty()) toast("Nothing to paste") else type(text)
     }
 
     private fun type(text: String) {
@@ -316,7 +368,9 @@ class AutoKeyboardIme : InputMethodService() {
         } else if (currentInputEditorInfo?.inputType == InputType.TYPE_NULL) {
             // Game windows want real key presses rather than inserted text.
             val keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
-            keys.getEvents(text.toCharArray())?.forEach { connection.sendKeyEvent(it) }
+            val events = keys.getEvents(text.toCharArray())
+            // Emoji and some accented letters have no key, so insert those as text.
+            if (events == null) connection.commitText(text, 1) else events.forEach { connection.sendKeyEvent(it) }
         } else {
             connection.commitText(text, 1)
         }
@@ -328,7 +382,16 @@ class AutoKeyboardIme : InputMethodService() {
     }
 
     private fun toggleShift() {
-        shifted = !shifted
+        val now = SystemClock.uptimeMillis()
+        if (capsLock) {
+            capsLock = false
+            shifted = false
+        } else if (shifted && now - lastShift < 500L) {
+            capsLock = true
+        } else {
+            shifted = !shifted
+        }
+        lastShift = now
         rebuild()
     }
 
@@ -345,6 +408,8 @@ class AutoKeyboardIme : InputMethodService() {
             KeyEvent.KEYCODE_BUTTON_B -> delete()
             KeyEvent.KEYCODE_BUTTON_X -> toggleShift()
             KeyEvent.KEYCODE_BUTTON_Y -> type(" ")
+            KeyEvent.KEYCODE_BUTTON_L1 -> press("★")
+            KeyEvent.KEYCODE_BUTTON_R1 -> open(if (page == "symbols") "letters" else "symbols")
             KeyEvent.KEYCODE_BUTTON_START -> requestHideSelf(0)
             else -> return super.onKeyDown(keyCode, event)
         }
@@ -378,16 +443,9 @@ class AutoKeyboardIme : InputMethodService() {
         val controller = Prefs.gamepad(this)
         rows.forEachIndexed { r, buttons ->
             buttons.forEachIndexed { c, button ->
-                button.background = keyBackground(controller && r == row && c == column)
+                button.background = Themes.shape(this, button.tag as Int, controller && r == row && c == column)
             }
         }
-    }
-
-    private fun keyBackground(selected: Boolean): GradientDrawable {
-        val shape = GradientDrawable()
-        shape.setColor(if (selected) Color.rgb(35, 115, 190) else Color.rgb(62, 68, 80))
-        shape.cornerRadius = dp(7).toFloat()
-        return shape
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

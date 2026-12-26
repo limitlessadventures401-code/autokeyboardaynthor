@@ -1,0 +1,60 @@
+package dev.autokeyboard.standalone
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.graphics.Color
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Toast
+
+fun Activity.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+fun Activity.column(): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    setPadding(dp(16), dp(16), dp(16), dp(16))
+}
+
+fun Activity.button(label: String, action: () -> Unit): Button = Button(this).apply {
+    text = label
+    isAllCaps = false
+    setOnClickListener { action() }
+}
+
+fun Activity.show(content: LinearLayout) {
+    setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(content) })
+}
+
+// Pick a swatch, type a hex code, or go back to the theme color (0).
+fun Activity.pickColor(title: String, picked: (Int) -> Unit) {
+    val content = column()
+    var dialog: AlertDialog? = null
+    Themes.swatches.chunked(5).forEach { colors ->
+        val line = LinearLayout(this)
+        colors.forEach { color ->
+            val swatch = button("") { picked(color); dialog?.dismiss() }
+            swatch.background = Themes.shape(this, color)
+            val params = LinearLayout.LayoutParams(0, dp(44), 1f)
+            params.setMargins(dp(3), dp(3), dp(3), dp(3))
+            line.addView(swatch, params)
+        }
+        content.addView(line)
+    }
+    val hex = EditText(this).apply { hint = "Or a hex code, like #FF8800"; setSingleLine() }
+    content.addView(hex)
+    content.addView(button("Use hex code") {
+        try {
+            picked(Color.parseColor(hex.text.toString().trim()))
+            dialog?.dismiss()
+        } catch (e: IllegalArgumentException) {
+            Toast.makeText(this, "That isn't a color code", Toast.LENGTH_SHORT).show()
+        }
+    })
+    content.addView(button("Use theme color") { picked(0); dialog?.dismiss() })
+    dialog = AlertDialog.Builder(this)
+        .setTitle(title)
+        .setView(ScrollView(this).apply { addView(content) })
+        .setNegativeButton("Cancel", null)
+        .show()
+}

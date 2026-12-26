@@ -1,17 +1,88 @@
 package dev.autokeyboard.standalone
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
 object Prefs {
     private const val FILE = "autokeyboard_settings"
-    private fun p(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    fun store(c: Context) = p(c)
-    fun bubble(c: Context) = p(c).getBoolean("bubble", false)
-    fun setBubble(c: Context, v: Boolean) { p(c).edit().putBoolean("bubble", v).apply() }
-    fun gamepad(c: Context) = p(c).getBoolean("gamepad", true)
-    fun setGamepad(c: Context, v: Boolean) { p(c).edit().putBoolean("gamepad", v).apply() }
-    fun height(c: Context) = p(c).getInt("height", 48).coerceIn(36, 68)
-    fun setHeight(c: Context, v: Int) { p(c).edit().putInt("height", v.coerceIn(36,68)).apply() }
-    fun haptics(c: Context) = p(c).getBoolean("haptics", true)
-    fun setHaptics(c: Context, v: Boolean) { p(c).edit().putBoolean("haptics", v).apply() }
+    fun store(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private fun flag(c: Context, key: String, default: Boolean) = store(c).getBoolean(key, default)
+    fun setFlag(c: Context, key: String, value: Boolean) { store(c).edit().putBoolean(key, value).apply() }
+
+    fun gamepad(c: Context) = flag(c, "gamepad", true)
+    fun haptics(c: Context) = flag(c, "haptics", true)
+    fun bubble(c: Context) = flag(c, "bubble", false)
+    fun numberRow(c: Context) = flag(c, "numberRow", false)
+    fun gameKeys(c: Context) = flag(c, "gameKeys", false)
+
+    fun height(c: Context) = store(c).getInt("height", 48).coerceIn(36, 68)
+    fun setHeight(c: Context, v: Int) { store(c).edit().putInt("height", v.coerceIn(36, 68)).apply() }
+
+    fun theme(c: Context) = store(c).getString("theme", "Slate") ?: "Slate"
+    fun setTheme(c: Context, v: String) { store(c).edit().putString("theme", v).apply() }
+
+    fun keyColor(c: Context, key: String) = store(c).getInt("color_$key", 0)
+    fun setKeyColor(c: Context, key: String, color: Int) {
+        val edit = store(c).edit()
+        if (color == 0) edit.remove("color_$key") else edit.putInt("color_$key", color)
+        edit.apply()
+    }
+    fun resetKeyColors(c: Context) {
+        val edit = store(c).edit()
+        store(c).all.keys.filter { it.startsWith("color_") }.forEach { edit.remove(it) }
+        edit.apply()
+    }
+
+    fun phrases(c: Context): List<Phrase> {
+        val saved = store(c).getString("phrases", null) ?: return listOf(
+            Phrase("Hello", "Hello!"),
+            Phrase("GG", "Good game!", true),
+            Phrase("Help", "Can you help me?", true),
+            Phrase("BRB", "Be right back.", true)
+        )
+        return try {
+            val array = JSONArray(saved)
+            (0 until array.length()).map {
+                val item = array.getJSONObject(it)
+                Phrase(item.getString("label"), item.getString("text"), item.optBoolean("enter"), item.optInt("color"))
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun setPhrases(c: Context, phrases: List<Phrase>) {
+        val array = JSONArray()
+        phrases.forEach {
+            array.put(JSONObject().put("label", it.label).put("text", it.text).put("enter", it.enter).put("color", it.color))
+        }
+        store(c).edit().putString("phrases", array.toString()).apply()
+    }
+
+    // Everything as one line of text, so it survives reinstalling the app.
+    fun backup(c: Context): String {
+        val json = JSONObject()
+        store(c).all.forEach { (key, value) -> json.put(key, value) }
+        json.put("phrases", store(c).getString("phrases", null))
+        return json.toString()
+    }
+
+    fun restore(c: Context, backup: String): Boolean {
+        return try {
+            val json = JSONObject(backup.trim())
+            val edit = store(c).edit().clear()
+            json.keys().forEach { key ->
+                when (val value = json.get(key)) {
+                    is Boolean -> edit.putBoolean(key, value)
+                    is Int -> edit.putInt(key, value)
+                    is String -> edit.putString(key, value)
+                }
+            }
+            edit.apply()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
 }
