@@ -23,7 +23,12 @@ fun Activity.button(label: String, action: () -> Unit): Button = Button(this).ap
 }
 
 fun Activity.show(content: LinearLayout) {
-    setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(content) })
+    // Keep the scroll position when a screen is redrawn after a change.
+    val old = findViewById<ScrollView>(android.R.id.primary)
+    val position = old?.scrollY ?: 0
+    val scroll = ScrollView(this).apply { id = android.R.id.primary; fitsSystemWindows = true; addView(content) }
+    setContentView(scroll)
+    scroll.post { scroll.scrollTo(0, position) }
 }
 
 // Pick a swatch, type a hex code, or go back to the theme color (0).

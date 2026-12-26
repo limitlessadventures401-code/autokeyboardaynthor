@@ -2,39 +2,106 @@ package dev.autokeyboard.standalone
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 
-class Theme(val name: String, val background: Int, val key: Int)
+class Theme(
+    val name: String,
+    val top: Int,
+    val bottom: Int,
+    val key: Int,
+    val special: Int,
+    val selection: Int,
+    val text: Int = 0, // 0 picks black or white automatically
+    val border: Int = 0,
+    val specialBorder: Int = border,
+    val radius: Int = 8,
+    val depth: Int = 3, // height of the raised edge under each key
+    val font: Typeface = Typeface.DEFAULT_BOLD
+)
 
 object Themes {
-    val all = listOf(
-        Theme("Slate", Color.rgb(25, 28, 35), Color.rgb(62, 68, 80)),
-        Theme("Black", Color.rgb(0, 0, 0), Color.rgb(34, 34, 38)),
-        Theme("Ocean", Color.rgb(8, 30, 52), Color.rgb(20, 88, 130)),
-        Theme("Forest", Color.rgb(16, 36, 24), Color.rgb(44, 102, 62)),
-        Theme("Crimson", Color.rgb(38, 10, 14), Color.rgb(140, 32, 46)),
-        Theme("Purple", Color.rgb(28, 16, 46), Color.rgb(96, 58, 150)),
-        Theme("Light", Color.rgb(214, 218, 226), Color.rgb(250, 250, 252))
-    )
+    private fun c(hex: String) = Color.parseColor(hex)
+
+    val all: List<Theme> by lazy {
+        listOf(
+            Theme("Slate", c("#242935"), c("#14161D"), c("#3E4450"), c("#2C313C"), c("#FFD54F")),
+            Theme("Retro", c("#D8CFB8"), c("#B9AF95"), c("#F3ECDA"), c("#8C8574"), c("#E8622C"),
+                radius = 4, depth = 5, font = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)),
+            Theme("Arcade", c("#1B1464"), c("#0B0830"), c("#E63946"), c("#1D6FE0"), c("#FFE600"),
+                radius = 22, depth = 5),
+            Theme("Game Boy", c("#C4C0B8"), c("#A8A49C"), c("#9BBC0F"), c("#8B1D52"), c("#0F380F"),
+                radius = 6, depth = 4, font = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)),
+            Theme("Neon", c("#0D0221"), c("#05010D"), c("#120A2A"), c("#1B0B33"), c("#FFFFFF"),
+                text = c("#7DF9FF"), border = c("#00E5FF"), specialBorder = c("#FF2BD6"), depth = 0),
+            Theme("Synthwave", c("#2B1055"), c("#D53A9D"), c("#3A1C71"), c("#24104F"), c("#FFF36D"),
+                text = c("#FFFFFF"), border = c("#FF71CE"), specialBorder = c("#01CDFE")),
+            Theme("Terminal", c("#000000"), c("#001A05"), c("#06140A"), c("#0B2A14"), c("#CCFFCC"),
+                text = c("#39FF14"), border = c("#1F8A2E"), radius = 2, depth = 0, font = Typeface.MONOSPACE),
+            Theme("Candy", c("#FFE3F1"), c("#CDE7FF"), c("#FFFFFF"), c("#FF9ECF"), c("#7B2CBF"), radius = 18),
+            Theme("Black", c("#000000"), c("#000000"), c("#222226"), c("#151518"), c("#FFD54F"), depth = 0),
+            Theme("Ocean", c("#0A3A5C"), c("#041826"), c("#145882"), c("#0D3F60"), c("#FFD54F")),
+            Theme("Forest", c("#1E4230"), c("#0B1B11"), c("#2C663E"), c("#1F492D"), c("#FFD54F")),
+            Theme("Crimson", c("#4A0E18"), c("#1C0509"), c("#8C202E"), c("#5E1420"), c("#FFD54F")),
+            Theme("Purple", c("#35205C"), c("#140A24"), c("#603A96"), c("#43286B"), c("#FFD54F")),
+            Theme("Light", c("#DDE1E9"), c("#C9CED8"), c("#FAFAFC"), c("#B8BECB"), c("#1457C8"))
+        )
+    }
+
+    private val specialKeys = setOf("⇧", "⌫", "↵", "?123", "ABC", "★", "⌄") + Keys.game
+
     val swatches = listOf(
         "#3E4450", "#111114", "#FFFFFF", "#D32F2F", "#E91E63",
         "#8E24AA", "#512DA8", "#1E63D0", "#0288D1", "#00897B",
         "#2E7D32", "#9CCC65", "#FDD835", "#FB8C00", "#6D4C41"
     ).map { Color.parseColor(it) }
 
-    fun current(c: Context) = all.firstOrNull { it.name == Prefs.theme(c) } ?: all[0]
+    fun current(context: Context) = all.firstOrNull { it.name == Prefs.theme(context) } ?: all[0]
 
     // Black text on light keys, white text on dark keys.
     fun textOn(color: Int): Int =
         if (Color.red(color) * 299 + Color.green(color) * 587 + Color.blue(color) * 114 > 150000) Color.BLACK else Color.WHITE
 
-    fun shape(c: Context, color: Int, selected: Boolean = false): GradientDrawable {
-        val density = c.resources.displayMetrics.density
+    fun face(theme: Theme, id: String) = if (id in specialKeys) theme.special else theme.key
+
+    fun textFor(theme: Theme, color: Int): Int =
+        if (theme.text != 0 && (color == theme.key || color == theme.special)) theme.text else textOn(color)
+
+    private fun darker(color: Int) =
+        Color.rgb(Color.red(color) * 6 / 10, Color.green(color) * 6 / 10, Color.blue(color) * 6 / 10)
+
+    fun background(theme: Theme) =
+        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(theme.top, theme.bottom))
+
+    // A flat rounded rectangle, used for swatches and panels.
+    fun shape(context: Context, color: Int, radius: Int = 8): GradientDrawable {
         val shape = GradientDrawable()
         shape.setColor(color)
-        shape.cornerRadius = 7 * density
-        // A two-tone outline stays visible on any key color.
-        if (selected) shape.setStroke((4 * density).toInt(), if (textOn(color) == Color.BLACK) Color.rgb(20, 90, 200) else Color.YELLOW)
+        shape.cornerRadius = radius * context.resources.displayMetrics.density
         return shape
+    }
+
+    // A raised key that sinks when pressed.
+    fun key(context: Context, theme: Theme, color: Int, selected: Boolean = false): Drawable {
+        val density = context.resources.displayMetrics.density
+        val depth = (theme.depth * density).toInt()
+        fun layers(faceColor: Int, pressed: Boolean): LayerDrawable {
+            val face = shape(context, faceColor, theme.radius)
+            val outline = if (color == theme.special) theme.specialBorder else theme.border
+            if (selected) face.setStroke((4 * density).toInt(), theme.selection)
+            else if (outline != 0) face.setStroke((1.5f * density).toInt(), outline)
+            val edge = shape(context, darker(color), theme.radius)
+            val layers = LayerDrawable(arrayOf<Drawable>(edge, face))
+            layers.setLayerInset(0, 0, if (pressed) depth else 0, 0, 0)
+            layers.setLayerInset(1, 0, if (pressed) depth else 0, 0, if (pressed) 0 else depth)
+            return layers
+        }
+        val states = StateListDrawable()
+        states.addState(intArrayOf(android.R.attr.state_pressed), layers(darker(color), true))
+        states.addState(intArrayOf(), layers(color, false))
+        return states
     }
 }

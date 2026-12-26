@@ -11,6 +11,7 @@ object Prefs {
     fun setFlag(c: Context, key: String, value: Boolean) { store(c).edit().putBoolean(key, value).apply() }
 
     fun gamepad(c: Context) = flag(c, "gamepad", true)
+    fun sound(c: Context) = flag(c, "sound", false)
     fun haptics(c: Context) = flag(c, "haptics", true)
     fun bubble(c: Context) = flag(c, "bubble", false)
     fun numberRow(c: Context) = flag(c, "numberRow", false)

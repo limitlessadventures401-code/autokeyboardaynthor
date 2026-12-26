@@ -6,9 +6,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -23,10 +27,35 @@ class SettingsActivity : Activity() {
         draw()
     }
 
+    // Refresh the status line and theme name after returning from another screen.
+    override fun onRestart() {
+        super.onRestart()
+        draw()
+    }
+
     private fun draw() {
         val root = column()
         root.isFocusableInTouchMode = true
-        root.addView(TextView(this).apply { text = "AUTOKEYBOARD"; textSize = 27f })
+        root.setBackgroundColor(Color.rgb(16, 18, 26))
+        val header = TextView(this).apply {
+            text = "⌨ AUTOKEYBOARD"
+            textSize = 28f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            setPadding(0, dp(24), 0, dp(24))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(43, 16, 85), Color.rgb(213, 58, 157))).apply { cornerRadius = dp(16).toFloat() }
+        }
+        root.addView(header)
+        val selected = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+        root.addView(TextView(this).apply {
+            val ready = selected?.startsWith("$packageName/") == true
+            text = if (ready) "✓ Ready: AutoKeyboard is your keyboard" else "Finish the two set up steps below"
+            gravity = Gravity.CENTER
+            setTextColor(if (ready) Color.rgb(120, 230, 150) else Color.rgb(255, 200, 90))
+            setPadding(0, dp(10), 0, 0)
+        })
 
         section(root, "Set up")
         root.addView(button("1. Enable AutoKeyboard") { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) })
@@ -38,12 +67,7 @@ class SettingsActivity : Activity() {
         section(root, "Customize")
         root.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
         root.addView(button("Sentence keys (★)") { startActivity(Intent(this, PhrasesActivity::class.java)) })
-        root.addView(button("Theme: ${Prefs.theme(this)}") {
-            val names = Themes.all.map { it.name }.toTypedArray()
-            AlertDialog.Builder(this).setTitle("Theme")
-                .setItems(names) { _, i -> Prefs.setTheme(this, names[i]); draw() }
-                .show()
-        })
+        root.addView(button("Themes: ${Prefs.theme(this)}") { startActivity(Intent(this, ThemesActivity::class.java)) })
         toggle(root, "Number row above letters", "numberRow", Prefs.numberRow(this))
         toggle(root, "Game keys (Esc, Tab, arrows, Paste)", "gameKeys", Prefs.gameKeys(this))
         val size = TextView(this).apply { text = "Key height: ${Prefs.height(this@SettingsActivity)} dp" }
@@ -78,6 +102,7 @@ class SettingsActivity : Activity() {
         toggle(root, "Controller navigation", "gamepad", Prefs.gamepad(this))
         root.addView(TextView(this).apply { text = "D-pad: move   A: type   B: delete   X: shift (twice for caps lock)   Y: space   L1: ★   R1: numbers   Start: hide" })
         toggle(root, "Key press vibration", "haptics", Prefs.haptics(this))
+        toggle(root, "Key click sound", "sound", Prefs.sound(this))
 
         section(root, "Backup")
         root.addView(TextView(this).apply { text = "Copy your settings before uninstalling, paste the text somewhere safe, then restore it afterwards." })
@@ -109,7 +134,14 @@ class SettingsActivity : Activity() {
     }
 
     private fun section(root: LinearLayout, name: String) {
-        root.addView(TextView(this).apply { text = name; textSize = 18f; setPadding(0, dp(16), 0, dp(6)) })
+        root.addView(TextView(this).apply {
+            text = name.uppercase()
+            textSize = 14f
+            letterSpacing = 0.12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(255, 113, 206))
+            setPadding(0, dp(22), 0, dp(6))
+        })
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

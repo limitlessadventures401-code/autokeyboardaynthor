@@ -11,7 +11,18 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "2.0.0"
+        versionName = "3.0.0"
+    }
+    // A permanent key, when GitHub provides one, lets updates install over the old app.
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("KEYSTORE_FILE")?.let {
+                storeFile = file(it)
+                storePassword = "android"
+                keyAlias = "autokeyboard"
+                keyPassword = "android"
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

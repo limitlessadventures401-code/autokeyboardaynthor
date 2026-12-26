@@ -25,12 +25,14 @@ class KeyColorsActivity : Activity() {
             rows.forEach { row ->
                 val line = LinearLayout(this)
                 row.forEach { key ->
-                    val color = Prefs.keyColor(this, key).takeIf { it != 0 } ?: Themes.current(this).key
+                    val theme = Themes.current(this)
+                    val color = Prefs.keyColor(this, key).takeIf { it != 0 } ?: Themes.face(theme, key)
                     val view = button(key) {
                         pickColor("Color for $key") { Prefs.setKeyColor(this, key, it); draw() }
                     }
-                    view.background = Themes.shape(this, color)
-                    view.setTextColor(Themes.textOn(color))
+                    view.background = Themes.key(this, theme, color)
+                    view.setTextColor(Themes.textFor(theme, color))
+                    view.typeface = theme.font
                     view.minWidth = 0
                     view.minimumWidth = 0
                     view.setPadding(0, 0, 0, 0)

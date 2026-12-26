@@ -1,0 +1,55 @@
+package dev.autokeyboard.standalone
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+
+// A gallery with a live preview of every theme.
+class ThemesActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        draw()
+    }
+
+    private fun draw() {
+        val content = column()
+        content.addView(TextView(this).apply { text = "Pick a theme"; textSize = 24f })
+        val chosen = Themes.current(this)
+        Themes.all.forEach { theme ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(8), dp(12), dp(10))
+                background = Themes.background(theme)
+                setOnClickListener { Prefs.setTheme(this@ThemesActivity, theme.name); draw() }
+                isFocusable = true
+            }
+            card.addView(TextView(this).apply {
+                text = if (theme === chosen) "✓ ${theme.name}" else theme.name
+                textSize = 16f
+                typeface = theme.font
+                setTextColor(if (theme.text != 0) theme.text else Themes.textOn(theme.top))
+            })
+            val line = LinearLayout(this)
+            listOf("⇧", "Q", "W", "E", "R", "T", "⌫").forEach { label ->
+                val color = Themes.face(theme, label)
+                val preview = TextView(this).apply {
+                    text = label
+                    gravity = Gravity.CENTER
+                    typeface = theme.font
+                    setTextColor(Themes.textFor(theme, color))
+                    background = Themes.key(this@ThemesActivity, theme, color)
+                }
+                val params = LinearLayout.LayoutParams(0, dp(40), 1f)
+                params.setMargins(dp(2), dp(4), dp(2), 0)
+                line.addView(preview, params)
+            }
+            card.addView(line)
+            val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            params.setMargins(0, dp(8), 0, 0)
+            content.addView(card, params)
+        }
+        show(content)
+    }
+}

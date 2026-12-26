@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
 import android.hardware.display.DisplayManager
+import android.media.AudioManager
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
@@ -87,8 +87,9 @@ class AutoKeyboardIme : InputMethodService() {
             button.text = "⌨"
             button.textSize = 24f
             button.gravity = Gravity.CENTER
-            button.setTextColor(Themes.textOn(Themes.current(this).key))
-            button.background = Themes.shape(this, Themes.current(this).key)
+            val theme = Themes.current(this)
+            button.setTextColor(Themes.textFor(theme, theme.key))
+            button.background = Themes.key(context, theme, theme.key)
             button.alpha = 0.6f
             val params = WindowManager.LayoutParams(
                 dp(48), dp(48),
@@ -221,7 +222,7 @@ class AutoKeyboardIme : InputMethodService() {
         val view = root ?: return
         view.removeAllViews()
         rows.clear()
-        view.setBackgroundColor(Themes.current(this).background)
+        view.background = Themes.background(Themes.current(this))
 
         val top = LinearLayout(this).apply { gravity = Gravity.END }
         top.addView(makeButton("⌄", keyColor("⌄")) { requestHideSelf(0) })
@@ -263,7 +264,7 @@ class AutoKeyboardIme : InputMethodService() {
 
     private fun keyColor(id: String): Int {
         val custom = Prefs.keyColor(this, id)
-        return if (custom != 0) custom else Themes.current(this).key
+        return if (custom != 0) custom else Themes.face(Themes.current(this), id)
     }
 
     private fun addRow(view: LinearLayout, keys: List<Key>) {
@@ -289,10 +290,12 @@ class AutoKeyboardIme : InputMethodService() {
         button.textSize = if (label.length > 1) 13f else 17f
         button.maxLines = 1
         button.isAllCaps = false
-        button.setTextColor(Themes.textOn(color))
-        button.typeface = Typeface.DEFAULT_BOLD
+        val theme = Themes.current(this)
+        button.setTextColor(Themes.textFor(theme, color))
+        button.typeface = theme.font
+        button.stateListAnimator = null
         button.tag = color
-        button.background = Themes.shape(this, color)
+        button.background = Themes.key(this, theme, color)
         button.minHeight = 0
         button.minimumHeight = 0
         button.minWidth = 0
@@ -300,6 +303,10 @@ class AutoKeyboardIme : InputMethodService() {
         button.setPadding(2, 0, 2, 0)
         button.setOnClickListener { view ->
             if (Prefs.haptics(this)) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (Prefs.sound(this)) {
+                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                audio.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, 0.6f)
+            }
             action()
         }
         return button
@@ -443,7 +450,8 @@ class AutoKeyboardIme : InputMethodService() {
         val controller = Prefs.gamepad(this)
         rows.forEachIndexed { r, buttons ->
             buttons.forEachIndexed { c, button ->
-                button.background = Themes.shape(this, button.tag as Int, controller && r == row && c == column)
+                button.background = Themes.key(this, Themes.current(this), button.tag as Int, controller && r == row && c == column)
+                button.setPadding(2, 0, 2, 0)
             }
         }
     }
