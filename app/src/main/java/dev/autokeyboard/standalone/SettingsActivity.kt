@@ -2,6 +2,7 @@ package dev.autokeyboard.standalone
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
@@ -19,6 +20,18 @@ class SettingsActivity : Activity() {
         root.addView(Button(this).apply { text="1. Enable AutoKeyboard"; setOnClickListener { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) } })
         root.addView(Button(this).apply { text="2. Choose AutoKeyboard"; setOnClickListener { (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() } })
         root.addView(EditText(this).apply { hint="Tap here to test the keyboard" })
+        section(root,"Games")
+        root.addView(Switch(this).apply {
+            text="Floating keyboard button"
+            isChecked=Prefs.bubble(this@SettingsActivity)
+            setOnCheckedChangeListener { _,v ->
+                Prefs.setBubble(this@SettingsActivity,v)
+                if (v && !Settings.canDrawOverlays(this@SettingsActivity)) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }
+            }
+        })
+        root.addView(TextView(this).apply { text="For games that don't open the keyboard. Needs permission to display over other apps. Tap to open or close, drag to move."; textSize=13f })
         section(root,"Controller")
         root.addView(Switch(this).apply { text="Enable Joy-Con / gamepad navigation"; isChecked=Prefs.gamepad(this@SettingsActivity); setOnCheckedChangeListener { _,v -> Prefs.setGamepad(this@SettingsActivity,v) } })
         root.addView(TextView(this).apply { text="D-pad: move between keys   A: select   B: delete   X: shift   Y: space   Start: hide"; textSize=13f; setPadding(0,4,0,8) })
