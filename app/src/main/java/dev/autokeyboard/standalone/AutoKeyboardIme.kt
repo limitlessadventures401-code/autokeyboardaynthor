@@ -39,6 +39,12 @@ class AutoKeyboardIme : InputMethodService() {
         return true
     }
 
+    // Games often make a "soft" request, which Android otherwise refuses with a hardware keyboard.
+    override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean {
+        super.onShowInputRequested(flags, configChange)
+        return true
+    }
+
     // Never take over the whole screen in landscape.
     override fun onEvaluateFullscreenMode(): Boolean = false
 
