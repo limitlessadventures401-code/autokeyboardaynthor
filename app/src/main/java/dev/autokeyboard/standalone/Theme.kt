@@ -26,6 +26,26 @@ class Theme(
 object Themes {
     private fun c(hex: String) = Color.parseColor(hex)
 
+    // name to (letter key outline, special key outline)
+    private val outlines = mapOf(
+        "Undertale" to ("#FFFFFF" to "#FF8C00"), "Hollow Knight" to ("#AFC4FF" to "#FFFFFF"),
+        "Elden Ring" to ("#B89B45" to "#F5D76E"), "Dark Souls III" to ("#8A4A20" to "#FF7A1A"),
+        "Hades" to ("#8C2A1C" to "#FFC857"), "Cyberpunk 2077" to ("#00F0FF" to "#FCEE0A"),
+        "DOOM" to ("#8A3A0A" to "#39FF14"), "Vampire Survivors" to ("#6A5ACD" to "#FFD700"),
+        "Stray" to ("#2FA89C" to "#4DF0E0"), "Among Us" to ("#38FEDC" to "#FFFFFF"),
+        "Fallout 4" to ("#2F9E50" to "#D8FFD8"), "Dead Cells" to ("#49E6C8" to "#FF8A3D"),
+        "Honkai: Star Rail" to ("#8E86E8" to "#FFE9A8"), "Core Keeper" to ("#3FA9C9" to "#FFD166"),
+        "Forza Horizon 5" to ("#FF4E91" to "#FFE600"), "Black" to ("#4A4A55" to "#FFD54F"),
+        "PlayStation 2" to ("#2F5FD0" to "#6FD3FF"), "PlayStation 3" to ("#5A5A66" to "#E03A3A"),
+        "Lethal Company" to ("#8A4A00" to "#FF9A2E"), "The Witcher 3" to ("#7A6A55" to "#E8B64C")
+    )
+
+    private fun outlined(theme: Theme): Theme {
+        val (edge, specialEdge) = outlines[theme.name] ?: return theme
+        return Theme(theme.name, theme.top, theme.bottom, theme.key, theme.special, theme.selection,
+            theme.text, c(edge), c(specialEdge), theme.radius, theme.depth, theme.font)
+    }
+
     val all: List<Theme> by lazy {
         val consoles = Consoles.all.map {
             Theme(it.name, c(it.top), c(it.bottom), c(it.key), c(it.special), c(it.selection), text = c(it.text), radius = it.radius, depth = 4)
@@ -97,7 +117,7 @@ object Themes {
             game("Baldur's Gate 3", "#2A1A3E", "#0C0714", "#3A2A22", "#6B1D2A", "#E3B766", "#F3E3C3"),
             game("DOOM", "#5A0D05", "#0F0200", "#2A2320", "#8A1C0A", "#39FF14", "#FFB347"),
             game("Forza Horizon 5", "#FF4E91", "#2A1B6B", "#1E1B3A", "#E6007E", "#FFE600", "#FFFFFF")
-        ) + consoles
+        ).plus(consoles).map { outlined(it) }
     }
 
     private fun game(name: String, top: String, bottom: String, key: String, special: String, selection: String, text: String) =
@@ -113,20 +133,30 @@ object Themes {
 
     fun current(context: Context) = all.firstOrNull { it.name == Prefs.theme(context) } ?: all[0]
 
-    // Black text on light keys, white text on dark keys.
+    // Brightness as the eye sees it, from 0 (black) to 1 (white).
+    private fun luminance(color: Int): Double {
+        fun channel(value: Int): Double {
+            val v = value / 255.0
+            return if (v <= 0.04045) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(Color.red(color)) + 0.7152 * channel(Color.green(color)) + 0.0722 * channel(Color.blue(color))
+    }
+
+    private fun contrast(a: Int, b: Int): Double {
+        val x = luminance(a)
+        val y = luminance(b)
+        return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
+    }
+
+    // Whichever of black or white is easier to read on this color.
     fun textOn(color: Int): Int =
-        if (Color.red(color) * 299 + Color.green(color) * 587 + Color.blue(color) * 114 > 150000) Color.BLACK else Color.WHITE
+        if (contrast(Color.BLACK, color) > contrast(Color.WHITE, color)) Color.BLACK else Color.WHITE
 
     fun face(theme: Theme, id: String) = if (id in specialKeys) theme.special else theme.key
 
+    // The theme's own text color, but only where it stays readable.
     fun textFor(theme: Theme, color: Int): Int =
-        when {
-            theme.text == 0 -> textOn(color)
-            color == theme.key -> theme.text
-            // Use the theme's text on special keys only when it contrasts with them.
-            color == theme.special && (textOn(theme.text) != textOn(color)) -> theme.text
-            else -> textOn(color)
-        }
+        if (theme.text != 0 && contrast(theme.text, color) >= 4.5) theme.text else textOn(color)
 
     private fun darker(color: Int) =
         Color.rgb(Color.red(color) * 6 / 10, Color.green(color) * 6 / 10, Color.blue(color) * 6 / 10)
@@ -163,11 +193,14 @@ object Themes {
             val edge = shape(context, darker(color), theme.radius)
             // Outlined themes get a wider, faint second line that reads as a glow.
             val halo = shape(context, Color.TRANSPARENT, theme.radius)
-            if (outline != 0 && !selected) {
+            if (selected) {
+                halo.setStroke((2 * density).toInt(), textOn(faceColor))
+            } else if (outline != 0) {
                 halo.setStroke((4 * density).toInt(), Color.argb(70, Color.red(outline), Color.green(outline), Color.blue(outline)))
             }
             val layers = LayerDrawable(arrayOf<Drawable>(edge, face, halo))
-            layers.setLayerInset(2, 0, if (pressed) depth else 0, 0, if (pressed) 0 else depth)
+            val inset = if (selected) (4 * density).toInt() else 0
+            layers.setLayerInset(2, inset, inset + if (pressed) depth else 0, inset, inset + if (pressed) 0 else depth)
             layers.setLayerInset(0, 0, if (pressed) depth else 0, 0, 0)
             layers.setLayerInset(1, 0, if (pressed) depth else 0, 0, if (pressed) 0 else depth)
             return layers

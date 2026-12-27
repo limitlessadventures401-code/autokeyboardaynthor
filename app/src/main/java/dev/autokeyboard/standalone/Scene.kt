@@ -19,11 +19,14 @@ class Scene(private val theme: Theme, private val animate: Boolean, private val 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path = Path()
     private val scenery = Looks.scenery(theme.name)
-    private val glow = if (theme.border != 0) theme.border else theme.selection
+    private val glow = if (theme.border != 0) theme.specialBorder else theme.selection
     private val frame = Runnable { invalidateSelf() }
 
     // The same seed every time, so particles don't jump when the keyboard redraws.
     private val particles = Random(7).let { random -> List(46) { floatArrayOf(random.nextFloat(), random.nextFloat(), random.nextFloat()) } }
+
+    // On pale skies, white scenery would vanish, so draw it in a deep blue instead.
+    private val bright = if (Themes.textOn(theme.top) == Color.BLACK) Color.rgb(40, 60, 110) else Color.WHITE
 
     private fun tint(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
 
@@ -54,7 +57,7 @@ class Scene(private val theme: Theme, private val animate: Boolean, private val 
                     canvas.drawRect(0f, y, width, y + density * 1.5f, paint)
                     y += density * 4
                 }
-                paint.color = tint(Color.WHITE, 24)
+                paint.color = tint(bright, 24)
                 val beam = (time * 0.18f % 1f) * height
                 canvas.drawRect(0f, beam, width, beam + density * 18, paint)
             }
@@ -69,7 +72,7 @@ class Scene(private val theme: Theme, private val animate: Boolean, private val 
                 }
                 path.lineTo(width, height)
                 path.close()
-                paint.color = tint(Color.WHITE, 22)
+                paint.color = tint(bright, 22)
                 canvas.drawPath(path, paint)
             }
             else -> particles.forEachIndexed { i, p -> particle(canvas, i, p, width, height, time) }
@@ -91,11 +94,11 @@ class Scene(private val theme: Theme, private val animate: Boolean, private val 
         val x = p[0] * width + if (travel != 0f && scenery != Scenery.RAIN) sin(time + i) * 8 * density else 0f
         when (scenery) {
             Scenery.STARS -> {
-                paint.color = tint(Color.WHITE, (110 + 100 * sin(time * (1 + p[2] * 2) + i)).toInt().coerceIn(20, 220))
+                paint.color = tint(bright, (110 + 100 * sin(time * (1 + p[2] * 2) + i)).toInt().coerceIn(20, 220))
                 canvas.drawCircle(x, y, size * 0.55f, paint)
             }
             Scenery.SNOW -> {
-                paint.color = tint(Color.WHITE, 150)
+                paint.color = tint(bright, 150)
                 canvas.drawCircle(x, y, size * 0.7f, paint)
             }
             Scenery.EMBERS -> {
@@ -110,7 +113,7 @@ class Scene(private val theme: Theme, private val animate: Boolean, private val 
             }
             Scenery.BUBBLES -> {
                 paint.style = Paint.Style.STROKE
-                paint.color = tint(Color.WHITE, 110)
+                paint.color = tint(bright, 110)
                 canvas.drawCircle(x, y, size * 2, paint)
                 paint.style = Paint.Style.FILL
             }
@@ -120,7 +123,7 @@ class Scene(private val theme: Theme, private val animate: Boolean, private val 
                 canvas.drawRect(x, y, x + side, y + side, paint)
             }
             Scenery.CONFETTI, Scenery.LEAVES -> {
-                val colors = if (scenery == Scenery.CONFETTI) intArrayOf(theme.key, theme.special, theme.selection, Color.WHITE)
+                val colors = if (scenery == Scenery.CONFETTI) intArrayOf(theme.key, theme.special, theme.selection, bright)
                     else intArrayOf(Color.rgb(140, 200, 90), Color.rgb(230, 170, 60), Color.rgb(90, 160, 90))
                 paint.color = tint(colors[i % colors.size], 170)
                 canvas.save()
