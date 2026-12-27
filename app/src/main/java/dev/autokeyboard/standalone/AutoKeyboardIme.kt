@@ -403,8 +403,15 @@ class AutoKeyboardIme : InputMethodService() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (!controllerPress(keyCode)) return super.onKeyDown(keyCode, event)
+        heldKeys.add(keyCode)
+        return true
+    }
+
+    // Also called by the controller service, for when another window holds the Joy-Cons.
+    fun controllerPress(keyCode: Int): Boolean {
         // Leave the controller alone unless the keyboard is on screen.
-        if (!isInputViewShown || !Prefs.gamepad(this)) return super.onKeyDown(keyCode, event)
+        if (!isInputViewShown || !Prefs.gamepad(this)) return false
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT -> move(0, -1)
             KeyEvent.KEYCODE_DPAD_RIGHT -> move(0, 1)
@@ -418,9 +425,8 @@ class AutoKeyboardIme : InputMethodService() {
             KeyEvent.KEYCODE_BUTTON_L1 -> press("★")
             KeyEvent.KEYCODE_BUTTON_R1 -> open(if (page == "symbols") "letters" else "symbols")
             KeyEvent.KEYCODE_BUTTON_START -> requestHideSelf(0)
-            else -> return super.onKeyDown(keyCode, event)
+            else -> return false
         }
-        heldKeys.add(keyCode)
         return true
     }
 

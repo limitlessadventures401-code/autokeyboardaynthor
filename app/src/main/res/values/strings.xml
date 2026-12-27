@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">AutoKeyboard</string>
     <string name="subtype_en_us">English (US)</string>
-    <string name="triple_start_label">AutoKeyboard triple Start</string>
-    <string name="triple_start_description">Opens the keyboard when you press Start three times quickly. It watches button presses for Start and does not read the screen.</string>
+    <string name="triple_start_label">AutoKeyboard controller</string>
+    <string name="triple_start_description">Keeps the controller working with the open keyboard, and opens it when you press Start three times. It watches button presses and does not read the screen.</string>
 </resources>

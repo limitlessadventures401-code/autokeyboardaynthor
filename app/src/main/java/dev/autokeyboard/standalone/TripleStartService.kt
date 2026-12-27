@@ -1,28 +1,32 @@
 package dev.autokeyboard.standalone
 
 import android.accessibilityservice.AccessibilityService
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 
-// Sees controller buttons before the game does. It only looks for Start and reads nothing on screen.
+// Sees controller buttons before any window does, on either screen. It reads nothing on screen.
 class TripleStartService : AccessibilityService() {
     private val presses = ArrayDeque<Long>()
-    private var swallowRelease = false
+    private val swallowed = mutableSetOf<Int>()
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_BUTTON_START) return false
-        if (event.action == KeyEvent.ACTION_UP) {
-            val swallow = swallowRelease
-            swallowRelease = false
-            return swallow
-        }
-        if (event.repeatCount > 0) return swallowRelease
+        val code = event.keyCode
+        // Hide the release of any press that was kept from the app.
+        if (event.action == KeyEvent.ACTION_UP) return swallowed.remove(code)
+        // A typing keyboard's arrow keys are left alone.
+        if (event.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC) return false
+
         val keyboard = AutoKeyboardIme.instance
         if (keyboard?.isInputViewShown == true) {
             presses.clear()
-            return false
+            if (!keyboard.controllerPress(code)) return false
+            swallowed.add(code)
+            return true
         }
+
+        if (code != KeyEvent.KEYCODE_BUTTON_START || event.repeatCount > 0) return code in swallowed
         presses.addLast(event.eventTime)
         while (event.eventTime - presses.first() > 1500L) presses.removeFirst()
         if (presses.size < 3) return false
@@ -32,7 +36,7 @@ class TripleStartService : AccessibilityService() {
             return false
         }
         // Keeping the third press means a game's pause menu opens and closes again.
-        swallowRelease = true
+        swallowed.add(code)
         keyboard.forceShow()
         return true
     }

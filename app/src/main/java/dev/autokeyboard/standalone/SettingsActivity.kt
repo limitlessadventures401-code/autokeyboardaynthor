@@ -96,7 +96,9 @@ class SettingsActivity : Activity() {
                 }
             }
         })
-        root.addView(button("Turn on triple-press Start") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        root.addView(button("Turn on controller access (triple Start)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+
+        root.addView(TextView(this).apply { text = "Press Start 3 times to open the keyboard. This also fixes Joy-Cons staying with the other screen." })
 
         section(root, "Controller")
         toggle(root, "Controller navigation", "gamepad", Prefs.gamepad(this))
