@@ -64,6 +64,15 @@ class SettingsActivity : Activity() {
         })
         root.addView(EditText(this).apply { hint = "Tap here to test the keyboard" })
 
+        section(root, "Game profile")
+        root.addView(button("Playing: ${Prefs.profile(this)}") {
+            val names = Profiles.names.toTypedArray()
+            AlertDialog.Builder(this).setTitle("Game profile")
+                .setItems(names) { _, i -> Prefs.setProfile(this, names[i]); draw() }
+                .show()
+        })
+        root.addView(TextView(this).apply { text = "Sets the theme and sentence keys. You can also switch from the ★ page on the keyboard." })
+
         section(root, "Customize")
         root.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
         root.addView(button("Sentence keys (★)") { startActivity(Intent(this, PhrasesActivity::class.java)) })

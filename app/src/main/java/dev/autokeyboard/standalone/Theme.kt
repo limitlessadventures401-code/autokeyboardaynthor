@@ -47,9 +47,22 @@ object Themes {
             Theme("Forest", c("#1E4230"), c("#0B1B11"), c("#2C663E"), c("#1F492D"), c("#FFD54F")),
             Theme("Crimson", c("#4A0E18"), c("#1C0509"), c("#8C202E"), c("#5E1420"), c("#FFD54F")),
             Theme("Purple", c("#35205C"), c("#140A24"), c("#603A96"), c("#43286B"), c("#FFD54F")),
-            Theme("Light", c("#DDE1E9"), c("#C9CED8"), c("#FAFAFC"), c("#B8BECB"), c("#1457C8"))
+            Theme("Light", c("#DDE1E9"), c("#C9CED8"), c("#FAFAFC"), c("#B8BECB"), c("#1457C8")),
+            game("Raft", "#4FB3D9", "#0B4F77", "#A9744A", "#6E4A2C", "#FFF176", "#FFF6E5"),
+            game("Terraria", "#79B8F2", "#5A3A22", "#3F8F3A", "#8A5A33", "#FFE14D", "#FFFFFF"),
+            game("Stardew Valley", "#8FD0F0", "#6FAE4A", "#F6D49A", "#C9772E", "#B5341F", "#4A2A12"),
+            game("Valheim", "#2E3D45", "#10171A", "#5B4A38", "#35504F", "#E8B64C", "#F2E6C9"),
+            game("Don't Starve Together", "#3B342B", "#14110D", "#D9CBA3", "#8A7B58", "#A8261B", "#1E1810"),
+            game("Lethal Company", "#1A0B00", "#000000", "#2B1403", "#4A2200", "#FFFFFF", "#FF9A2E"),
+            game("Project Zomboid", "#2F332A", "#111310", "#4A4F43", "#6B1F1F", "#D9E86B", "#E6E4D5"),
+            game("Deep Rock Galactic", "#26211C", "#0C0A09", "#E0941B", "#4C5157", "#35E0FF", "#1A1204"),
+            game("Core Keeper", "#14213F", "#060A18", "#253B6E", "#1A6D78", "#FFD166", "#D6F6FF"),
+            game("Sons of the Forest", "#2C4A36", "#0C160F", "#55663F", "#6E3B2A", "#FFD54F", "#F1EFE0")
         )
     }
+
+    private fun game(name: String, top: String, bottom: String, key: String, special: String, selection: String, text: String) =
+        Theme(name, c(top), c(bottom), c(key), c(special), c(selection), text = c(text), radius = 6, depth = 4)
 
     private val specialKeys = setOf("⇧", "⌫", "↵", "?123", "ABC", "★", "⌄") + Keys.game
 
@@ -68,7 +81,13 @@ object Themes {
     fun face(theme: Theme, id: String) = if (id in specialKeys) theme.special else theme.key
 
     fun textFor(theme: Theme, color: Int): Int =
-        if (theme.text != 0 && (color == theme.key || color == theme.special)) theme.text else textOn(color)
+        when {
+            theme.text == 0 -> textOn(color)
+            color == theme.key -> theme.text
+            // Use the theme's text on special keys only when it contrasts with them.
+            color == theme.special && (textOn(theme.text) != textOn(color)) -> theme.text
+            else -> textOn(color)
+        }
 
     private fun darker(color: Int) =
         Color.rgb(Color.red(color) * 6 / 10, Color.green(color) * 6 / 10, Color.blue(color) * 6 / 10)

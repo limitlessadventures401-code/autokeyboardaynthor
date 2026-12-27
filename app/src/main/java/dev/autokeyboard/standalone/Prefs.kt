@@ -20,8 +20,19 @@ object Prefs {
     fun height(c: Context) = store(c).getInt("height", 48).coerceIn(36, 68)
     fun setHeight(c: Context, v: Int) { store(c).edit().putInt("height", v.coerceIn(36, 68)).apply() }
 
-    fun theme(c: Context) = store(c).getString("theme", "Slate") ?: "Slate"
-    fun setTheme(c: Context, v: String) { store(c).edit().putString("theme", v).apply() }
+    fun profile(c: Context) = store(c).getString("profile", Profiles.DEFAULT) ?: Profiles.DEFAULT
+    fun setProfile(c: Context, v: String) { store(c).edit().putString("profile", v).apply() }
+    fun autoChat(c: Context) = flag(c, "autoChat", false)
+
+    // Each game profile keeps its own theme and sentence keys.
+    private fun scoped(c: Context, key: String) =
+        profile(c).let { if (it == Profiles.DEFAULT) key else "${key}_$it" }
+
+    fun theme(c: Context): String {
+        val own = if (profile(c) == Profiles.DEFAULT) "Slate" else profile(c)
+        return store(c).getString(scoped(c, "theme"), own) ?: own
+    }
+    fun setTheme(c: Context, v: String) { store(c).edit().putString(scoped(c, "theme"), v).apply() }
 
     fun keyColor(c: Context, key: String) = store(c).getInt("color_$key", 0)
     fun setKeyColor(c: Context, key: String, color: Int) {
@@ -36,7 +47,7 @@ object Prefs {
     }
 
     fun phrases(c: Context): List<Phrase> {
-        val saved = store(c).getString("phrases", null) ?: return listOf(
+        val saved = store(c).getString(scoped(c, "phrases"), null) ?: return Profiles.game(profile(c))?.phrases ?: listOf(
             Phrase("Hello", "Hello!"),
             Phrase("GG", "Good game!", true),
             Phrase("Help", "Can you help me?", true),
@@ -58,14 +69,13 @@ object Prefs {
         phrases.forEach {
             array.put(JSONObject().put("label", it.label).put("text", it.text).put("enter", it.enter).put("color", it.color))
         }
-        store(c).edit().putString("phrases", array.toString()).apply()
+        store(c).edit().putString(scoped(c, "phrases"), array.toString()).apply()
     }
 
     // Everything as one line of text, so it survives reinstalling the app.
     fun backup(c: Context): String {
         val json = JSONObject()
         store(c).all.forEach { (key, value) -> json.put(key, value) }
-        json.put("phrases", store(c).getString("phrases", null))
         return json.toString()
     }
 

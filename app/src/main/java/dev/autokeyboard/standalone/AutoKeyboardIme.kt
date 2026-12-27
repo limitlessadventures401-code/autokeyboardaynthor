@@ -229,6 +229,16 @@ class AutoKeyboardIme : InputMethodService() {
         view.addView(top)
 
         if (page == "phrases") {
+            val plain = Themes.current(this).special
+            val switches = mutableListOf(Key("🎮 ${Prefs.profile(this)} ▸", 2f, plain) { nextProfile() })
+            if (Profiles.game(Prefs.profile(this)) != null) {
+                val state = if (Prefs.autoChat(this)) "On" else "Off"
+                switches.add(Key("Open chat first: $state", 1.5f, plain) {
+                    Prefs.setFlag(this, "autoChat", !Prefs.autoChat(this))
+                    rebuild()
+                })
+            }
+            addRow(view, switches)
             val phrases = Prefs.phrases(this)
             phrases.chunked(4).forEach { group ->
                 addRow(view, group.map { phrase ->
@@ -357,9 +367,26 @@ class AutoKeyboardIme : InputMethodService() {
         rebuild()
     }
 
+    private fun nextProfile() {
+        val names = Profiles.names
+        Prefs.setProfile(this, names[(names.indexOf(Prefs.profile(this)) + 1) % names.size])
+        rebuild()
+    }
+
     private fun say(phrase: Phrase) {
-        type(phrase.text)
-        if (phrase.enter) sendKeyChar('\n')
+        val chat = Profiles.game(Prefs.profile(this))?.chatKey ?: ""
+        if (!Prefs.autoChat(this) || chat.isEmpty()) {
+            type(phrase.text)
+            if (phrase.enter) sendKeyChar('\n')
+            return
+        }
+        // Games need a moment to open the chat box before they accept typing.
+        if (chat == "enter") sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER) else type(chat)
+        val later = Handler(Looper.getMainLooper())
+        later.postDelayed({
+            type(phrase.text)
+            if (phrase.enter) later.postDelayed({ sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER) }, 150L)
+        }, 350L)
     }
 
     private fun paste() {
