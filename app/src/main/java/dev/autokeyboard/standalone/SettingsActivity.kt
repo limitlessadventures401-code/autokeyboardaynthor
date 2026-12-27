@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -22,12 +21,21 @@ import android.widget.TextView
 import android.widget.Toast
 
 class SettingsActivity : Activity() {
+    private val pages = listOf("Home", "Style", "Games", "Options")
+    private var page = "Home"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        page = savedInstanceState?.getString("page") ?: "Home"
         draw()
     }
 
-    // Refresh the status line and theme name after returning from another screen.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("page", page)
+    }
+
+    // Refresh status and previews after returning from another screen.
     override fun onRestart() {
         super.onRestart()
         draw()
@@ -36,61 +44,59 @@ class SettingsActivity : Activity() {
     private fun draw() {
         val root = column()
         root.isFocusableInTouchMode = true
-        root.setBackgroundColor(Color.rgb(16, 18, 26))
-        val header = TextView(this).apply {
+        root.addView(TextView(this).apply {
             text = "⌨ AUTOKEYBOARD"
-            textSize = 28f
+            textSize = 26f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            setPadding(0, dp(24), 0, dp(24))
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(43, 16, 85), Color.rgb(213, 58, 157))).apply { cornerRadius = dp(16).toFloat() }
+            setPadding(0, dp(18), 0, dp(18))
+            background = Ui.gradient(this@SettingsActivity, 18)
+        })
+        tabs(root, pages, page) { page = it; draw() }
+        when (page) {
+            "Style" -> style(root)
+            "Games" -> games(root)
+            "Options" -> options(root)
+            else -> home(root)
         }
-        root.addView(header)
+        show(root)
+    }
+
+    private fun home(root: LinearLayout) {
+        val input = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val enabled = input.enabledInputMethodList.any { it.packageName == packageName }
         val selected = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-        root.addView(TextView(this).apply {
-            val ready = selected?.startsWith("$packageName/") == true
-            text = if (ready) "✓ Ready: AutoKeyboard is your keyboard" else "Finish the two set up steps below"
-            gravity = Gravity.CENTER
-            setTextColor(if (ready) Color.rgb(120, 230, 150) else Color.rgb(255, 200, 90))
-            setPadding(0, dp(10), 0, 0)
+            ?.startsWith("$packageName/") == true
+        val controller = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?.contains("TripleStartService") == true
+
+        val setup = card(root, if (enabled && selected) "✓ Ready to type" else "Get started")
+        step(setup, enabled, "Enable AutoKeyboard") { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
+        step(setup, selected, "Choose it as your keyboard") { input.showInputMethodPicker() }
+        step(setup, controller, "Controller access (optional)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+
+        val preview = card(root, "${Prefs.profile(this)} · ${Prefs.theme(this)}")
+        keyboardPreview(preview)
+        preview.addView(EditText(this).apply { hint = "Tap here to try your keyboard"; setTextColor(Color.WHITE); setHintTextColor(Ui.soft) })
+    }
+
+    private fun step(parent: LinearLayout, done: Boolean, label: String, action: () -> Unit) {
+        parent.addView(button((if (done) "✓  " else "○  ") + label, action).apply {
+            setTextColor(if (done) Ui.good else Color.WHITE)
         })
+    }
 
-        section(root, "Set up")
-        root.addView(button("1. Enable AutoKeyboard") { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) })
-        root.addView(button("2. Choose AutoKeyboard") {
-            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-        })
-        root.addView(EditText(this).apply { hint = "Tap here to test the keyboard" })
+    private fun style(root: LinearLayout) {
+        val look = card(root, "Look")
+        keyboardPreview(look)
+        look.addView(button("Browse ${Themes.all.size} themes") { startActivity(Intent(this, ThemesActivity::class.java)) })
+        look.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
 
-        section(root, "Game profile")
-        root.addView(button("Playing: ${Prefs.profile(this)}") {
-            val names = Profiles.names.toTypedArray()
-            AlertDialog.Builder(this).setTitle("Game profile")
-                .setItems(names) { _, i -> Prefs.setProfile(this, names[i]); draw() }
-                .show()
-        })
-        root.addView(TextView(this).apply { text = "Sets the theme and sentence keys. You can also switch from the ★ page on the keyboard." })
-
-        section(root, "Automatic themes")
-        toggle(root, "Switch theme when a game or emulator opens", "autoSwitch", Prefs.autoSwitch(this))
-        toggle(root, "Also open the keyboard then", "autoOpen", Prefs.autoOpen(this))
-        root.addView(button("Choose themes for apps") { startActivity(Intent(this, AppsActivity::class.java)) })
-        root.addView(TextView(this).apply { text = "Needs controller access switched on (under Games)." })
-        toggle(root, "Detect the game from its title in GameHub", "readTitles", Prefs.readTitles(this))
-        root.addView(TextView(this).apply { text = "Lets AutoKeyboard read text in GameHub, Winlator and GameNative. Open the game's page before pressing play." })
-        root.addView(button("Add a game shortcut to the home screen") { addGameShortcut() })
-
-        section(root, "Customize")
-        root.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
-        root.addView(button("Sentence keys (★)") { startActivity(Intent(this, PhrasesActivity::class.java)) })
-        root.addView(button("Themes: ${Prefs.theme(this)}") { startActivity(Intent(this, ThemesActivity::class.java)) })
-        toggle(root, "Number row above letters", "numberRow", Prefs.numberRow(this))
-        toggle(root, "Game keys (Esc, Tab, arrows, Paste)", "gameKeys", Prefs.gameKeys(this))
-        val size = TextView(this).apply { text = "Key height: ${Prefs.height(this@SettingsActivity)} dp" }
-        root.addView(size)
-        root.addView(SeekBar(this).apply {
+        val layout = card(root, "Layout")
+        val size = note("Key height: ${Prefs.height(this)} dp")
+        layout.addView(size)
+        layout.addView(SeekBar(this).apply {
             max = 32
             progress = Prefs.height(this@SettingsActivity) - 36
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -102,10 +108,37 @@ class SettingsActivity : Activity() {
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             })
         })
+        toggle(layout, "Number row above letters", "numberRow", Prefs.numberRow(this))
+        toggle(layout, "Game keys (Esc, Tab, arrows, Paste)", "gameKeys", Prefs.gameKeys(this))
 
-        section(root, "Games")
-        root.addView(Switch(this).apply {
+        card(root, "Sentence keys").apply {
+            addView(note("Your own one-tap messages for ${Prefs.profile(this@SettingsActivity)}."))
+            addView(button("Edit sentence keys ★") { startActivity(Intent(this@SettingsActivity, PhrasesActivity::class.java)) })
+        }
+    }
+
+    private fun games(root: LinearLayout) {
+        val playing = card(root, "Now playing")
+        playing.addView(button("Profile: ${Prefs.profile(this)}") {
+            val names = Profiles.names.toTypedArray()
+            AlertDialog.Builder(this).setTitle("Game or console")
+                .setItems(names) { _, i -> Prefs.setProfile(this, names[i]); draw() }
+                .show()
+        })
+        playing.addView(note("Also switchable from the ★ page with the 🎮 key."))
+
+        val auto = card(root, "Automatic switching")
+        toggle(auto, "Switch theme when a game or emulator opens", "autoSwitch", Prefs.autoSwitch(this))
+        toggle(auto, "Also open the keyboard then", "autoOpen", Prefs.autoOpen(this))
+        toggle(auto, "Detect the game by its title in GameHub", "readTitles", Prefs.readTitles(this))
+        auto.addView(note("Needs controller access. Title detection reads text in GameHub, Winlator and GameNative."))
+        auto.addView(button("Choose themes for apps") { startActivity(Intent(this, AppsActivity::class.java)) })
+        auto.addView(button("Add a game shortcut to the home screen") { addGameShortcut() })
+
+        val open = card(root, "Opening the keyboard")
+        open.addView(Switch(this).apply {
             text = "Floating keyboard button"
+            setTextColor(Color.WHITE)
             isChecked = Prefs.bubble(this@SettingsActivity)
             setOnCheckedChangeListener { _, on ->
                 Prefs.setFlag(this@SettingsActivity, "bubble", on)
@@ -114,24 +147,24 @@ class SettingsActivity : Activity() {
                 }
             }
         })
-        root.addView(button("Turn on controller access (triple Start)") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        open.addView(button("Triple-press Start setup") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        open.addView(note("With controller access on, press Start 3 times to open the keyboard."))
+    }
 
-        root.addView(TextView(this).apply { text = "Press Start 3 times to open the keyboard. This also fixes Joy-Cons staying with the other screen." })
+    private fun options(root: LinearLayout) {
+        val feel = card(root, "Controller and feedback")
+        toggle(feel, "Controller navigation", "gamepad", Prefs.gamepad(this))
+        toggle(feel, "Key press vibration", "haptics", Prefs.haptics(this))
+        toggle(feel, "Key click sound", "sound", Prefs.sound(this))
+        feel.addView(note("D-pad: move   A: type   B: delete   X: shift   Y: space   L1: ★   R1: numbers   Start: hide"))
 
-        section(root, "Controller")
-        toggle(root, "Controller navigation", "gamepad", Prefs.gamepad(this))
-        root.addView(TextView(this).apply { text = "D-pad: move   A: type   B: delete   X: shift (twice for caps lock)   Y: space   L1: ★   R1: numbers   Start: hide" })
-        toggle(root, "Key press vibration", "haptics", Prefs.haptics(this))
-        toggle(root, "Key click sound", "sound", Prefs.sound(this))
-
-        section(root, "Backup")
-        root.addView(TextView(this).apply { text = "Copy your settings before uninstalling, paste the text somewhere safe, then restore it afterwards." })
-        root.addView(button("Copy my settings") {
+        val backup = card(root, "Backup")
+        backup.addView(button("Copy my settings") {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("AutoKeyboard backup", Prefs.backup(this)))
             toast("Copied")
         })
-        root.addView(button("Restore settings") {
+        backup.addView(button("Restore settings") {
             val input = EditText(this).apply { hint = "Paste your backup here" }
             AlertDialog.Builder(this).setTitle("Restore settings").setView(input)
                 .setNegativeButton("Cancel", null)
@@ -142,25 +175,15 @@ class SettingsActivity : Activity() {
                 }
                 .show()
         })
-        show(root)
     }
 
-    private fun toggle(root: LinearLayout, label: String, key: String, value: Boolean) {
-        root.addView(Switch(this).apply {
+    private fun toggle(parent: LinearLayout, label: String, key: String, value: Boolean) {
+        parent.addView(Switch(this).apply {
             text = label
+            setTextColor(Color.WHITE)
             isChecked = value
+            setPadding(0, dp(8), 0, dp(8))
             setOnCheckedChangeListener { _, on -> Prefs.setFlag(this@SettingsActivity, key, on) }
-        })
-    }
-
-    private fun section(root: LinearLayout, name: String) {
-        root.addView(TextView(this).apply {
-            text = name.uppercase()
-            textSize = 14f
-            letterSpacing = 0.12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(255, 113, 206))
-            setPadding(0, dp(22), 0, dp(6))
         })
     }
 

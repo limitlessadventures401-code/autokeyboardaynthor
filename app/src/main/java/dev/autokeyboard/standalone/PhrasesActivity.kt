@@ -17,7 +17,7 @@ class PhrasesActivity : Activity() {
 
     private fun draw() {
         val content = column()
-        content.addView(TextView(this).apply { text = "Sentence keys for: ${Prefs.profile(this@PhrasesActivity)}. Press ★ on the keyboard to use them. Tap one to edit it."; textSize = 16f })
+        content.addView(TextView(this).apply { text = "Sentence keys for: ${Prefs.profile(this@PhrasesActivity)}. Press ★ on the keyboard to use them. Tap one to edit it."; textSize = 16f; setTextColor(Ui.soft) })
         val phrases = Prefs.phrases(this)
         phrases.forEachIndexed { index, phrase ->
             content.addView(button("${phrase.label}: ${phrase.text}") { edit(index) })

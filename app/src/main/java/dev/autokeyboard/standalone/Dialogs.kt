@@ -19,6 +19,14 @@ fun Activity.column(): LinearLayout = LinearLayout(this).apply {
 fun Activity.button(label: String, action: () -> Unit): Button = Button(this).apply {
     text = label
     isAllCaps = false
+    textSize = 15f
+    setTextColor(Color.WHITE)
+    stateListAnimator = null
+    background = Ui.pressable(this@button, Ui.rounded(this@button, Ui.control, 12))
+    setPadding(dp(12), dp(10), dp(12), dp(10))
+    val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+    params.setMargins(0, dp(4), 0, dp(4))
+    layoutParams = params
     setOnClickListener { action() }
 }
 
@@ -26,7 +34,13 @@ fun Activity.show(content: LinearLayout) {
     // Keep the scroll position when a screen is redrawn after a change.
     val old = findViewById<ScrollView>(android.R.id.primary)
     val position = old?.scrollY ?: 0
-    val scroll = ScrollView(this).apply { id = android.R.id.primary; fitsSystemWindows = true; addView(content) }
+    val scroll = ScrollView(this).apply {
+        id = android.R.id.primary
+        fitsSystemWindows = true
+        isFillViewport = true
+        setBackgroundColor(Ui.page)
+        addView(content)
+    }
     setContentView(scroll)
     scroll.post { scroll.scrollTo(0, position) }
 }

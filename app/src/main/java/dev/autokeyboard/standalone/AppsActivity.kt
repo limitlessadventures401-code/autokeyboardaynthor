@@ -14,7 +14,7 @@ class AppsActivity : Activity() {
 
     private fun draw() {
         val content = column()
-        content.addView(TextView(this).apply { text = "Tap an app to choose its keyboard. Recognized games and emulators are listed first."; textSize = 16f })
+        content.addView(TextView(this).apply { text = "Tap an app to choose its keyboard. Recognized games and emulators are listed first."; textSize = 16f; setTextColor(Ui.soft) })
         AppMatcher.launcherApps(this)
             .map { Triple(it.first, it.second, AppMatcher.profileFor(this, it.first)) }
             .sortedWith(compareBy<Triple<String, String, String?>>({ it.third == null }, { it.second.lowercase() }))

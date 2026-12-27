@@ -13,7 +13,7 @@ class KeyColorsActivity : Activity() {
 
     private fun draw() {
         val content = column()
-        content.addView(TextView(this).apply { text = "Tap any key to change its color."; textSize = 16f })
+        content.addView(TextView(this).apply { text = "Tap any key to change its color."; textSize = 16f; setTextColor(Ui.soft) })
         val groups = listOf(
             "Letters" to Keys.letters,
             "Numbers and symbols" to Keys.symbols,
@@ -21,7 +21,7 @@ class KeyColorsActivity : Activity() {
             "Game keys" to listOf(Keys.game)
         )
         groups.forEach { (name, rows) ->
-            content.addView(TextView(this).apply { text = name; textSize = 18f; setPadding(0, dp(12), 0, dp(4)) })
+            content.addView(TextView(this).apply { text = name; textSize = 18f; setTextColor(Ui.accent); setPadding(0, dp(12), 0, dp(4)) })
             rows.forEach { row ->
                 val line = LinearLayout(this)
                 row.forEach { key ->

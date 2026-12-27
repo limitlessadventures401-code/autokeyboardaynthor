@@ -1,6 +1,7 @@
 package dev.autokeyboard.standalone
 
 import android.app.Activity
+import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -8,16 +9,26 @@ import android.widget.TextView
 
 // A gallery with a live preview of every theme.
 class ThemesActivity : Activity() {
+    private var group = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         draw()
     }
 
+    private fun groupOf(name: String) = when {
+        Consoles.all.any { it.name == name } -> "Consoles"
+        Profiles.game(name) != null -> "Games"
+        else -> "Classic"
+    }
+
     private fun draw() {
         val content = column()
-        content.addView(TextView(this).apply { text = "Pick a theme"; textSize = 24f })
+        content.addView(TextView(this).apply { text = "Themes for ${Prefs.profile(this@ThemesActivity)}"; textSize = 24f; setTextColor(Color.WHITE) })
         val chosen = Themes.current(this)
-        Themes.all.forEach { theme ->
+        if (group.isEmpty()) group = groupOf(chosen.name)
+        tabs(content, listOf("Classic", "Games", "Consoles"), group) { group = it; draw() }
+        Themes.all.filter { groupOf(it.name) == group }.forEach { theme ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(8), dp(12), dp(10))

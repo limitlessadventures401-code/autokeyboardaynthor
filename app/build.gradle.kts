@@ -11,7 +11,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "5.1.0"
+        versionName = "6.0.0"
     }
     // A permanent key, when GitHub provides one, lets updates install over the old app.
     signingConfigs {

@@ -60,7 +60,21 @@ object Themes {
             game("Project Zomboid", "#2F332A", "#111310", "#4A4F43", "#6B1F1F", "#D9E86B", "#E6E4D5"),
             game("Deep Rock Galactic", "#26211C", "#0C0A09", "#E0941B", "#4C5157", "#35E0FF", "#1A1204"),
             game("Core Keeper", "#14213F", "#060A18", "#253B6E", "#1A6D78", "#FFD166", "#D6F6FF"),
-            game("Sons of the Forest", "#2C4A36", "#0C160F", "#55663F", "#6E3B2A", "#FFD54F", "#F1EFE0")
+            game("Sons of the Forest", "#2C4A36", "#0C160F", "#55663F", "#6E3B2A", "#FFD54F", "#F1EFE0"),
+            game("Minecraft", "#7EC0EE", "#4A3220", "#7F7F7F", "#5B8C32", "#FFFF55", "#FFFFFF"),
+            game("Hollow Knight", "#1A2238", "#05070D", "#2A3350", "#141A2C", "#FFFFFF", "#E8EEFF"),
+            game("Hades", "#4A0D12", "#0D0406", "#2A1216", "#8C1C13", "#FFC857", "#FFE3B0"),
+            game("Elden Ring", "#2B2616", "#0A0905", "#332E1E", "#1C1A12", "#F5D76E", "#EBDCA8"),
+            game("Cyberpunk 2077", "#FCEE0A", "#C9BC00", "#101014", "#C5003C", "#00F0FF", "#00F0FF"),
+            game("Skyrim", "#4A5560", "#1B2026", "#6B747C", "#363D45", "#CFE8FF", "#FFFFFF"),
+            game("The Witcher 3", "#2A1210", "#0B0505", "#3A3330", "#7A1010", "#E8B64C", "#F0E6D8"),
+            game("Cuphead", "#E9D9B0", "#C4AE7C", "#F7EDD2", "#A83A2C", "#1D5C8A", "#2B1D10"),
+            game("Celeste", "#1B1F4A", "#6B4C9A", "#3C4A8C", "#C8375A", "#FFFFFF", "#FFFFFF"),
+            game("Balatro", "#2E5E4E", "#12281F", "#374244", "#E0483E", "#FDA200", "#FFFFFF"),
+            game("Vampire Survivors", "#3A0F4F", "#12041A", "#2D2A55", "#7A1F2B", "#FFD700", "#FFFFFF"),
+            game("Portal 2", "#E8E9EB", "#B7BBC0", "#FFFFFF", "#FF9A00", "#0065FF", "#24272B"),
+            game("Among Us", "#0B0F2A", "#000000", "#1F2A5C", "#C51111", "#38FEDC", "#FFFFFF"),
+            game("Palworld", "#8ED6F8", "#3F9C6B", "#FFFFFF", "#2FA7D8", "#FF8A3D", "#1F3A4A")
         ) + consoles
     }
 

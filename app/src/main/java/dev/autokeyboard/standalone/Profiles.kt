@@ -8,6 +8,12 @@ object Profiles {
 
     private fun say(label: String, text: String) = Phrase(label, text, true)
 
+    // General chat phrases, editable per profile.
+    private val general = listOf(
+        say("GG", "Good game!"), say("Hello", "Hello!"),
+        say("Ready", "Ready when you are."), say("BRB", "Be right back.")
+    )
+
     // Each game's theme in Themes has the same name as its profile.
     val games = listOf(
         Profile("Raft", "enter", listOf(
@@ -60,13 +66,7 @@ object Profiles {
             say("Logs", "We need more logs."), say("Build", "Let's build here."),
             say("Night", "Getting dark, head back."), say("Cave", "Found a cave."),
             say("Hurt", "I need meds."), say("Regroup", "Regroup on me.")))
-    )
-
-    // Console profiles start with general chat phrases, editable per console.
-    private val general = listOf(
-        say("GG", "Good game!"), say("Hello", "Hello!"),
-        say("Ready", "Ready when you are."), say("BRB", "Be right back.")
-    )
+    ) + listOf("Minecraft", "Hollow Knight", "Hades", "Elden Ring", "Cyberpunk 2077", "Skyrim", "The Witcher 3", "Cuphead", "Celeste", "Balatro", "Vampire Survivors", "Portal 2", "Among Us", "Palworld").map { Profile(it, "", general) }
 
     val names = listOf(DEFAULT) + games.map { it.name } + Consoles.all.map { it.name }
     fun game(name: String) = games.firstOrNull { it.name == name }
