@@ -1,6 +1,8 @@
 package dev.autokeyboard.standalone
 
 import android.accessibilityservice.AccessibilityService
+import android.os.Handler
+import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
@@ -41,7 +43,26 @@ class TripleStartService : AccessibilityService() {
         return true
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    private var lastApp = ""
+
+    // Only the name of the app that came to the front is used.
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        // The keyboard itself and system panels don't count as leaving the game.
+        if (pkg == packageName || pkg == "com.android.systemui" || pkg == lastApp) return
+        lastApp = pkg
+        if (!Prefs.autoSwitch(this)) return
+        val profile = AppMatcher.profileFor(this, pkg) ?: return
+        val keyboard = AutoKeyboardIme.instance ?: return
+        keyboard.switchProfile(profile)
+        if (Prefs.autoOpen(this)) {
+            // Give the game time to load before covering it.
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (lastApp == pkg && !keyboard.isInputViewShown) keyboard.forceShow()
+            }, 2500L)
+        }
+    }
 
     override fun onInterrupt() {}
 }

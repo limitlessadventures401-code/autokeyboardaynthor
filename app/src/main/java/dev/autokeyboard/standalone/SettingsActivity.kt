@@ -73,6 +73,12 @@ class SettingsActivity : Activity() {
         })
         root.addView(TextView(this).apply { text = "Sets the theme and sentence keys. You can also switch from the ★ page on the keyboard." })
 
+        section(root, "Automatic themes")
+        toggle(root, "Switch theme when a game or emulator opens", "autoSwitch", Prefs.autoSwitch(this))
+        toggle(root, "Also open the keyboard then", "autoOpen", Prefs.autoOpen(this))
+        root.addView(button("Choose themes for apps") { startActivity(Intent(this, AppsActivity::class.java)) })
+        root.addView(TextView(this).apply { text = "Needs controller access switched on (under Games)." })
+
         section(root, "Customize")
         root.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
         root.addView(button("Sentence keys (★)") { startActivity(Intent(this, PhrasesActivity::class.java)) })

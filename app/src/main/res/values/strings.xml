@@ -2,5 +2,5 @@
     <string name="app_name">AutoKeyboard</string>
     <string name="subtype_en_us">English (US)</string>
     <string name="triple_start_label">AutoKeyboard controller</string>
-    <string name="triple_start_description">Keeps the controller working with the open keyboard, and opens it when you press Start three times. It watches button presses and does not read the screen.</string>
+    <string name="triple_start_description">Keeps the controller working with the open keyboard, and opens it when you press Start three times. It watches button presses and which app is open, to switch keyboard themes. It does not read the screen.</string>
 </resources>

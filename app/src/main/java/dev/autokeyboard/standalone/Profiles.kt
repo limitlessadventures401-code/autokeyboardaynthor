@@ -62,6 +62,13 @@ object Profiles {
             say("Hurt", "I need meds."), say("Regroup", "Regroup on me.")))
     )
 
-    val names = listOf(DEFAULT) + games.map { it.name }
+    // Console profiles start with general chat phrases, editable per console.
+    private val general = listOf(
+        say("GG", "Good game!"), say("Hello", "Hello!"),
+        say("Ready", "Ready when you are."), say("BRB", "Be right back.")
+    )
+
+    val names = listOf(DEFAULT) + games.map { it.name } + Consoles.all.map { it.name }
     fun game(name: String) = games.firstOrNull { it.name == name }
+    fun starterPhrases(name: String) = game(name)?.phrases ?: general.takeIf { Consoles.all.any { it.name == name } }
 }

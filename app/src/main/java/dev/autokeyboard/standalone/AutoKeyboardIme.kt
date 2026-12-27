@@ -159,6 +159,13 @@ class AutoKeyboardIme : InputMethodService() {
         }
     }
 
+    // Called when a game or emulator comes to the front.
+    fun switchProfile(name: String) {
+        if (Prefs.profile(this) == name) return
+        Prefs.setProfile(this, name)
+        rebuild()
+    }
+
     // Ask Android to show the keyboard, and open the window ourselves if it refuses.
     fun forceShow() {
         if (Build.VERSION.SDK_INT >= 28) requestShowSelf(0)

@@ -27,6 +27,9 @@ object Themes {
     private fun c(hex: String) = Color.parseColor(hex)
 
     val all: List<Theme> by lazy {
+        val consoles = Consoles.all.map {
+            Theme(it.name, c(it.top), c(it.bottom), c(it.key), c(it.special), c(it.selection), text = c(it.text), radius = it.radius, depth = 4)
+        }
         listOf(
             Theme("Slate", c("#242935"), c("#14161D"), c("#3E4450"), c("#2C313C"), c("#FFD54F")),
             Theme("Retro", c("#D8CFB8"), c("#B9AF95"), c("#F3ECDA"), c("#8C8574"), c("#E8622C"),
@@ -58,7 +61,7 @@ object Themes {
             game("Deep Rock Galactic", "#26211C", "#0C0A09", "#E0941B", "#4C5157", "#35E0FF", "#1A1204"),
             game("Core Keeper", "#14213F", "#060A18", "#253B6E", "#1A6D78", "#FFD166", "#D6F6FF"),
             game("Sons of the Forest", "#2C4A36", "#0C160F", "#55663F", "#6E3B2A", "#FFD54F", "#F1EFE0")
-        )
+        ) + consoles
     }
 
     private fun game(name: String, top: String, bottom: String, key: String, special: String, selection: String, text: String) =

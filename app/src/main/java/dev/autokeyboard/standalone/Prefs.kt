@@ -22,6 +22,10 @@ object Prefs {
 
     fun profile(c: Context) = store(c).getString("profile", Profiles.DEFAULT) ?: Profiles.DEFAULT
     fun setProfile(c: Context, v: String) { store(c).edit().putString("profile", v).apply() }
+    fun autoSwitch(c: Context) = flag(c, "autoSwitch", true)
+    fun autoOpen(c: Context) = flag(c, "autoOpen", false)
+    fun appProfile(c: Context, pkg: String) = store(c).getString("app_$pkg", null)
+    fun setAppProfile(c: Context, pkg: String, v: String) { store(c).edit().putString("app_$pkg", v).apply() }
     fun autoChat(c: Context) = flag(c, "autoChat", false)
 
     // Each game profile keeps its own theme and sentence keys.
@@ -47,7 +51,7 @@ object Prefs {
     }
 
     fun phrases(c: Context): List<Phrase> {
-        val saved = store(c).getString(scoped(c, "phrases"), null) ?: return Profiles.game(profile(c))?.phrases ?: listOf(
+        val saved = store(c).getString(scoped(c, "phrases"), null) ?: return Profiles.starterPhrases(profile(c)) ?: listOf(
             Phrase("Hello", "Hello!"),
             Phrase("GG", "Good game!", true),
             Phrase("Help", "Can you help me?", true),
