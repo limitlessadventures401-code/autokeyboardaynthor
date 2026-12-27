@@ -187,7 +187,6 @@ class AutoKeyboardIme : InputMethodService() {
     override fun onCreateInputView(): View {
         val view = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(5, 5, 5, 5)
         }
         root = view
         rebuild()
@@ -230,6 +229,9 @@ class AutoKeyboardIme : InputMethodService() {
         view.removeAllViews()
         rows.clear()
         view.background = Themes.background(this, Themes.current(this), true)
+        // Extra room lets the scenery show above, beside and below the keys.
+        val roomy = Prefs.roomy(this)
+        view.setPadding(dp(if (roomy) 16 else 3), dp(3), dp(if (roomy) 16 else 3), dp(if (roomy) 24 else 4))
 
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val theme = Themes.current(this)
@@ -243,7 +245,7 @@ class AutoKeyboardIme : InputMethodService() {
         banner.setPadding(dp(10), 0, 0, 0)
         top.addView(banner, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(makeButton("⌄", keyColor("⌄")) { requestHideSelf(0) })
-        view.addView(top)
+        view.addView(top, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(if (roomy) 46 else 34)))
 
         if (page == "phrases") {
             val plain = Themes.current(this).special

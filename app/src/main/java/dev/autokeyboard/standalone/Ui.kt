@@ -91,7 +91,7 @@ fun Activity.keyboardPreview(parent: LinearLayout) {
     val board = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = Themes.background(this@keyboardPreview, theme, true)
-        setPadding(dp(8), dp(8), dp(8), dp(8))
+        setPadding(dp(16), dp(46), dp(16), dp(24))
     }
     listOf(listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"), listOf("⇧", "Z", "X", "C", "V", "B", "⌫")).forEach { row ->
         val line = LinearLayout(this)

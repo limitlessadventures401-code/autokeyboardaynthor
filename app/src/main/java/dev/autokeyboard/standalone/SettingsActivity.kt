@@ -97,6 +97,12 @@ class SettingsActivity : Activity() {
             isChecked = Prefs.animated(this@SettingsActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setFlag(this@SettingsActivity, "animated", on); draw() }
         })
+        look.addView(Switch(this).apply {
+            text = "Extra room for background effects"
+            setTextColor(Color.WHITE)
+            isChecked = Prefs.roomy(this@SettingsActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setFlag(this@SettingsActivity, "roomy", on) }
+        })
         look.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
 
         val layout = card(root, "Layout")
