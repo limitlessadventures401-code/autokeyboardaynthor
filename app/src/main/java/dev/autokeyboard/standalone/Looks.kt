@@ -1,6 +1,7 @@
 package dev.autokeyboard.standalone
 
-enum class Scenery { STARS, SNOW, EMBERS, RAIN, BUBBLES, CONFETTI, GRID, SCANLINES, BLOCKS, WAVES, LEAVES, WATER, FIRE, BLOCKWORLD, SPACE, WOODS, MATRIX }
+enum class Scenery { STARS, SNOW, EMBERS, RAIN, BUBBLES, CONFETTI, GRID, SCANLINES, BLOCKS, WAVES, LEAVES, WATER, FIRE, BLOCKWORLD, SPACE, WOODS, MATRIX,
+    STORM, LAVA, CAVE, PORTAL, ALERT, AURORA, SWIRL, HALO, CITY, SUNSET, FIREFLIES, ABYSS }
 
 // The banner emoji and moving scenery that go with each theme.
 object Looks {
@@ -31,6 +32,6 @@ object Looks {
     private fun look(name: String) = looks[name]
         ?: if (Consoles.all.any { it.name == name }) "🎮" to Scenery.SCANLINES else "⌨" to Scenery.STARS
 
-    fun emoji(name: String) = look(name).first
-    fun scenery(name: String) = look(name).second
+    fun emoji(name: String) = look(name.substringBefore(" · ")).first
+    fun scenery(name: String) = Variants.find(name)?.scenery ?: look(name).second
 }

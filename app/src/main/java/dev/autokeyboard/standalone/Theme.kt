@@ -117,7 +117,7 @@ object Themes {
             game("Baldur's Gate 3", "#2A1A3E", "#0C0714", "#3A2A22", "#6B1D2A", "#E3B766", "#F3E3C3"),
             game("DOOM", "#5A0D05", "#0F0200", "#2A2320", "#8A1C0A", "#39FF14", "#FFB347"),
             game("Forza Horizon 5", "#FF4E91", "#2A1B6B", "#1E1B3A", "#E6007E", "#FFE600", "#FFFFFF")
-        ).plus(consoles).map { outlined(it) }
+        ).plus(consoles).plus(Variants.all.map { game(it.name, it.top, it.bottom, it.key, it.special, it.selection, it.text) }).map { outlined(it) }
     }
 
     private fun game(name: String, top: String, bottom: String, key: String, special: String, selection: String, text: String) =

@@ -18,7 +18,7 @@ class ThemesActivity : Activity() {
 
     private fun groupOf(name: String) = when {
         Consoles.all.any { it.name == name } -> "Consoles"
-        Profiles.game(name) != null -> "Games"
+        Profiles.game(name.substringBefore(" · ")) != null -> "Games"
         else -> "Classic"
     }
 
@@ -28,7 +28,11 @@ class ThemesActivity : Activity() {
         val chosen = Themes.current(this)
         if (group.isEmpty()) group = groupOf(chosen.name)
         tabs(content, listOf("Classic", "Games", "Consoles"), group) { group = it; draw() }
-        Themes.all.filter { groupOf(it.name) == group }.forEach { theme ->
+        // The current game's looks come first.
+        val playing = Prefs.profile(this)
+        Themes.all.filter { groupOf(it.name) == group }
+            .sortedBy { if (it.name.substringBefore(" · ") == playing) 0 else 1 }
+            .forEach { theme ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(8), dp(12), dp(10))
