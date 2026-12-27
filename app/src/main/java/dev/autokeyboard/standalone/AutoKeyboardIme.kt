@@ -229,9 +229,19 @@ class AutoKeyboardIme : InputMethodService() {
         val view = root ?: return
         view.removeAllViews()
         rows.clear()
-        view.background = Themes.background(Themes.current(this))
+        view.background = Themes.background(this, Themes.current(this), true)
 
-        val top = LinearLayout(this).apply { gravity = Gravity.END }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val theme = Themes.current(this)
+        val banner = TextView(this)
+        banner.text = "${Looks.emoji(theme.name)}  ${theme.name.uppercase()}"
+        banner.textSize = 13f
+        banner.letterSpacing = 0.15f
+        banner.typeface = theme.font
+        banner.setTextColor(Themes.textOn(theme.top))
+        banner.setShadowLayer(6f, 0f, 2f, if (Themes.textOn(theme.top) == Color.WHITE) Color.BLACK else Color.WHITE)
+        banner.setPadding(dp(10), 0, 0, 0)
+        top.addView(banner, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(makeButton("⌄", keyColor("⌄")) { requestHideSelf(0) })
         view.addView(top)
 
@@ -292,7 +302,7 @@ class AutoKeyboardIme : InputMethodService() {
         val buttons = keys.map { key ->
             val button = makeButton(key.label, key.color, key.action)
             val params = LinearLayout.LayoutParams(0, dp(Prefs.height(this)), key.weight)
-            params.setMargins(2, 3, 2, 3)
+            params.setMargins(dp(2), dp(3), dp(2), dp(3))
             line.addView(button, params)
             if (key.label == "⌫") repeatWhileHeld(button)
             button

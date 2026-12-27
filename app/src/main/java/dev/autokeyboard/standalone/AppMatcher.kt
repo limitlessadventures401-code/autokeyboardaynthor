@@ -17,7 +17,11 @@ object AppMatcher {
 
     fun guess(label: String): String? {
         val name = label.lowercase()
-        Profiles.games.firstOrNull { name.startsWith(it.name.lowercase()) }?.let { return it.name }
+        // The longest match wins, and the name must end where a word ends.
+        Profiles.games.filter { game ->
+            val wanted = game.name.lowercase()
+            name.startsWith(wanted) && name.getOrNull(wanted.length)?.isLetter() != true
+        }.maxByOrNull { it.name.length }?.let { return it.name }
         // Whole words only, so "eden" does not match "Sweden".
         return Consoles.all.firstOrNull { console ->
             console.apps.any { Regex("(^|[^a-z0-9])" + Regex.escape(it) + "($|[^a-z])").containsMatchIn(name) }

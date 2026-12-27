@@ -74,7 +74,29 @@ object Themes {
             game("Vampire Survivors", "#3A0F4F", "#12041A", "#2D2A55", "#7A1F2B", "#FFD700", "#FFFFFF"),
             game("Portal 2", "#E8E9EB", "#B7BBC0", "#FFFFFF", "#FF9A00", "#0065FF", "#24272B"),
             game("Among Us", "#0B0F2A", "#000000", "#1F2A5C", "#C51111", "#38FEDC", "#FFFFFF"),
-            game("Palworld", "#8ED6F8", "#3F9C6B", "#FFFFFF", "#2FA7D8", "#FF8A3D", "#1F3A4A")
+            game("Palworld", "#8ED6F8", "#3F9C6B", "#FFFFFF", "#2FA7D8", "#FF8A3D", "#1F3A4A"),
+            game("Roblox", "#3A3D42", "#111214", "#F2F4F5", "#E2231A", "#00A2FF", "#232527"),
+            game("Genshin Impact", "#3C5A86", "#131A33", "#ECE5D8", "#4A5366", "#FFD780", "#3B4255"),
+            game("Honkai: Star Rail", "#1B1E4B", "#05061A", "#2A2F6B", "#4B2E7A", "#FFE9A8", "#EDEBFF"),
+            game("Zenless Zone Zero", "#1D1D1D", "#000000", "#2E2E2E", "#C8F000", "#FF5E00", "#FFFFFF"),
+            game("Brawl Stars", "#2F7BFF", "#0B2C8A", "#FFD11A", "#E8383D", "#FFFFFF", "#2A1A00"),
+            game("Clash of Clans", "#6FB04A", "#2F5A22", "#E8C27A", "#8A5A2B", "#FFE14D", "#3A2410"),
+            game("Call of Duty", "#2A2E26", "#0C0E0A", "#3B4034", "#20241C", "#FF8A00", "#E8E6D8"),
+            game("PUBG Mobile", "#4C4A3A", "#17160F", "#5E5A45", "#2F2D22", "#FFC400", "#FFF4D0"),
+            game("Grand Theft Auto V", "#2D6A4F", "#0B1F17", "#1F1F1F", "#3F8F5B", "#FF9F1C", "#FFFFFF"),
+            game("Red Dead Redemption 2", "#8A1F11", "#1C0704", "#2B1A14", "#6E1A10", "#F2C14E", "#F5E6CC"),
+            game("Fallout 4", "#06210F", "#010A04", "#0C2E16", "#124A22", "#D8FFD8", "#4CFF7A"),
+            game("Subnautica", "#0A6E8C", "#021226", "#0E4D6A", "#E57A1F", "#7DF9FF", "#E5FBFF"),
+            game("Stray", "#10243A", "#050A12", "#1D3247", "#C8641E", "#4DF0E0", "#E8F6FF"),
+            game("Dead Cells", "#2B1140", "#08030F", "#2C2048", "#B8431C", "#49E6C8", "#FFEBD0"),
+            game("Undertale", "#000000", "#000000", "#0D0D0D", "#0D0D0D", "#FFFF00", "#FFFFFF"),
+            game("Sonic Mania", "#1FA2FF", "#0B3D91", "#1557C0", "#E02020", "#FFDD00", "#FFFFFF"),
+            game("Resident Evil 4", "#2B2A22", "#0B0A07", "#3B362A", "#5C1010", "#C9E265", "#E8E0C8"),
+            game("Monster Hunter", "#7A5A30", "#24180B", "#C9A66B", "#3F5B3A", "#FF6B35", "#2A1B08"),
+            game("Dark Souls III", "#2E2622", "#070504", "#332B27", "#1A1512", "#FF7A1A", "#E8D8C0"),
+            game("Baldur's Gate 3", "#2A1A3E", "#0C0714", "#3A2A22", "#6B1D2A", "#E3B766", "#F3E3C3"),
+            game("DOOM", "#5A0D05", "#0F0200", "#2A2320", "#8A1C0A", "#39FF14", "#FFB347"),
+            game("Forza Horizon 5", "#FF4E91", "#2A1B6B", "#1E1B3A", "#E6007E", "#FFE600", "#FFFFFF")
         ) + consoles
     }
 
@@ -109,8 +131,14 @@ object Themes {
     private fun darker(color: Int) =
         Color.rgb(Color.red(color) * 6 / 10, Color.green(color) * 6 / 10, Color.blue(color) * 6 / 10)
 
-    fun background(theme: Theme) =
-        GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(theme.top, theme.bottom))
+    fun background(context: Context, theme: Theme, animate: Boolean): Drawable =
+        Scene(theme, animate && Prefs.animated(context), context.resources.displayMetrics.density)
+
+    private fun lighter(color: Int, amount: Int = 38) = Color.rgb(
+        Color.red(color) + (255 - Color.red(color)) * amount / 255,
+        Color.green(color) + (255 - Color.green(color)) * amount / 255,
+        Color.blue(color) + (255 - Color.blue(color)) * amount / 255
+    )
 
     // A flat rounded rectangle, used for swatches and panels.
     fun shape(context: Context, color: Int, radius: Int = 8): GradientDrawable {
@@ -125,12 +153,21 @@ object Themes {
         val density = context.resources.displayMetrics.density
         val depth = (theme.depth * density).toInt()
         fun layers(faceColor: Int, pressed: Boolean): LayerDrawable {
-            val face = shape(context, faceColor, theme.radius)
+            // Lit from above, with a soft shine at the top.
+            val face = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(lighter(faceColor, 55), faceColor, faceColor))
+            face.cornerRadius = theme.radius * density
             val outline = if (color == theme.special) theme.specialBorder else theme.border
             if (selected) face.setStroke((4 * density).toInt(), theme.selection)
             else if (outline != 0) face.setStroke((1.5f * density).toInt(), outline)
             val edge = shape(context, darker(color), theme.radius)
-            val layers = LayerDrawable(arrayOf<Drawable>(edge, face))
+            // Outlined themes get a wider, faint second line that reads as a glow.
+            val halo = shape(context, Color.TRANSPARENT, theme.radius)
+            if (outline != 0 && !selected) {
+                halo.setStroke((4 * density).toInt(), Color.argb(70, Color.red(outline), Color.green(outline), Color.blue(outline)))
+            }
+            val layers = LayerDrawable(arrayOf<Drawable>(edge, face, halo))
+            layers.setLayerInset(2, 0, if (pressed) depth else 0, 0, if (pressed) 0 else depth)
             layers.setLayerInset(0, 0, if (pressed) depth else 0, 0, 0)
             layers.setLayerInset(1, 0, if (pressed) depth else 0, 0, if (pressed) 0 else depth)
             return layers

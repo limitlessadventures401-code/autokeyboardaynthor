@@ -12,6 +12,7 @@ object Prefs {
 
     fun gamepad(c: Context) = flag(c, "gamepad", true)
     fun sound(c: Context) = flag(c, "sound", false)
+    fun animated(c: Context) = flag(c, "animated", true)
     fun haptics(c: Context) = flag(c, "haptics", true)
     fun bubble(c: Context) = flag(c, "bubble", false)
     fun numberRow(c: Context) = flag(c, "numberRow", false)

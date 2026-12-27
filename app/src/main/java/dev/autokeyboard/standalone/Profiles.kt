@@ -66,7 +66,7 @@ object Profiles {
             say("Logs", "We need more logs."), say("Build", "Let's build here."),
             say("Night", "Getting dark, head back."), say("Cave", "Found a cave."),
             say("Hurt", "I need meds."), say("Regroup", "Regroup on me.")))
-    ) + listOf("Minecraft", "Hollow Knight", "Hades", "Elden Ring", "Cyberpunk 2077", "Skyrim", "The Witcher 3", "Cuphead", "Celeste", "Balatro", "Vampire Survivors", "Portal 2", "Among Us", "Palworld").map { Profile(it, "", general) }
+    ) + listOf("Minecraft", "Hollow Knight", "Hades", "Elden Ring", "Cyberpunk 2077", "Skyrim", "The Witcher 3", "Cuphead", "Celeste", "Balatro", "Vampire Survivors", "Portal 2", "Among Us", "Palworld", "Roblox", "Genshin Impact", "Honkai: Star Rail", "Zenless Zone Zero", "Brawl Stars", "Clash of Clans", "Call of Duty", "PUBG Mobile", "Grand Theft Auto V", "Red Dead Redemption 2", "Fallout 4", "Subnautica", "Stray", "Dead Cells", "Undertale", "Sonic Mania", "Resident Evil 4", "Monster Hunter", "Dark Souls III", "Baldur's Gate 3", "DOOM", "Forza Horizon 5").map { Profile(it, "", general) }
 
     val names = listOf(DEFAULT) + games.map { it.name } + Consoles.all.map { it.name }
     fun game(name: String) = games.firstOrNull { it.name == name }

@@ -91,6 +91,12 @@ class SettingsActivity : Activity() {
         val look = card(root, "Look")
         keyboardPreview(look)
         look.addView(button("Browse ${Themes.all.size} themes") { startActivity(Intent(this, ThemesActivity::class.java)) })
+        look.addView(Switch(this).apply {
+            text = "Moving backgrounds"
+            setTextColor(Color.WHITE)
+            isChecked = Prefs.animated(this@SettingsActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setFlag(this@SettingsActivity, "animated", on); draw() }
+        })
         look.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
 
         val layout = card(root, "Layout")

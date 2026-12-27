@@ -32,12 +32,12 @@ class ThemesActivity : Activity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(8), dp(12), dp(10))
-                background = Themes.background(theme)
+                background = Themes.background(this@ThemesActivity, theme, false)
                 setOnClickListener { Prefs.setTheme(this@ThemesActivity, theme.name); draw() }
                 isFocusable = true
             }
             card.addView(TextView(this).apply {
-                text = if (theme === chosen) "✓ ${theme.name}" else theme.name
+                text = "${Looks.emoji(theme.name)}  ${theme.name}" + if (theme === chosen) "  ✓" else ""
                 textSize = 16f
                 typeface = theme.font
                 setTextColor(if (theme.text != 0) theme.text else Themes.textOn(theme.top))
