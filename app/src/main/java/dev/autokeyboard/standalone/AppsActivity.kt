@@ -22,7 +22,11 @@ class AppsActivity : Activity() {
                 content.addView(button("$label  →  ${profile ?: "no change"}") {
                     val choices = (listOf(AppMatcher.NONE) + Profiles.names).toTypedArray()
                     AlertDialog.Builder(this).setTitle(label)
-                        .setItems(choices) { _, i -> Prefs.setAppProfile(this, pkg, choices[i]); draw() }
+                        .setItems(choices) { _, i ->
+                            Prefs.setAppProfile(this, pkg, choices[i])
+                            Prefs.setLastGame(this, pkg, null)
+                            draw()
+                        }
                         .show()
                 })
             }

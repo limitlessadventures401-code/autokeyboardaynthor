@@ -24,7 +24,16 @@ object AppMatcher {
         }?.name
     }
 
+    // True for apps that run PC games, whatever theme the user gave them.
+    fun runsPcGames(c: Context, pkg: String): Boolean = try {
+        val info = c.packageManager.getApplicationInfo(pkg, 0)
+        guess(c.packageManager.getApplicationLabel(info).toString()) == "Windows PC"
+    } catch (e: Exception) {
+        false
+    }
+
     fun profileFor(c: Context, pkg: String): String? {
+        Prefs.lastGame(c, pkg)?.let { return it }
         val saved = Prefs.appProfile(c, pkg)
         if (saved != null) return saved.takeIf { it != NONE }
         return try {

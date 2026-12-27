@@ -23,6 +23,7 @@
         <activity android:name=".PhrasesActivity" android:exported="false" />
         <activity android:name=".ThemesActivity" android:exported="false" />
         <activity android:name=".AppsActivity" android:exported="false" />
+        <activity android:name=".ShortcutActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" />
         <service
             android:name=".AutoKeyboardIme"
             android:label="@string/app_name"

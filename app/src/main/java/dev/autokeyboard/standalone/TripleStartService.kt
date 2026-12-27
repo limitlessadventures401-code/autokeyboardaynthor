@@ -8,7 +8,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 
-// Sees controller buttons before any window does, on either screen. It reads nothing on screen.
+// Sees controller buttons before any window does, on either screen.
 class TripleStartService : AccessibilityService() {
     private val presses = ArrayDeque<Long>()
     private val swallowed = mutableSetOf<Int>()
@@ -45,9 +45,26 @@ class TripleStartService : AccessibilityService() {
 
     private var lastApp = ""
 
-    // Only the name of the app that came to the front is used.
+    private var lastRead = 0L
+
+    // With title detection on, watch PC game launchers for the name of the game being opened.
+    private fun readTitle(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        if (!Prefs.readTitles(this) || event.eventTime - lastRead < 700L) return
+        if (!AppMatcher.runsPcGames(this, pkg)) return
+        lastRead = event.eventTime
+        val root = rootInActiveWindow ?: return
+        if (root.packageName?.toString() != pkg) return
+        val game = TitleReader.find(root) ?: return
+        Prefs.setLastGame(this, pkg, game)
+        AutoKeyboardIme.instance?.switchProfile(game)
+    }
+
+    // Otherwise only the name of the app that came to the front is used.
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event == null) return
+        readTitle(event)
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         // The keyboard itself and system panels don't count as leaving the game.
         if (pkg == packageName || pkg == "com.android.systemui" || pkg == lastApp) return

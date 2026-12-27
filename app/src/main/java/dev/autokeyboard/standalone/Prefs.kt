@@ -26,6 +26,14 @@ object Prefs {
     fun autoOpen(c: Context) = flag(c, "autoOpen", false)
     fun appProfile(c: Context, pkg: String) = store(c).getString("app_$pkg", null)
     fun setAppProfile(c: Context, pkg: String, v: String) { store(c).edit().putString("app_$pkg", v).apply() }
+    fun readTitles(c: Context) = flag(c, "readTitles", false)
+    // The last game known to have been started in an app such as GameHub.
+    fun lastGame(c: Context, pkg: String) = store(c).getString("last_$pkg", null)
+    fun setLastGame(c: Context, pkg: String, game: String?) {
+        val edit = store(c).edit()
+        if (game == null) edit.remove("last_$pkg") else edit.putString("last_$pkg", game)
+        edit.apply()
+    }
     fun autoChat(c: Context) = flag(c, "autoChat", false)
 
     // Each game profile keeps its own theme and sentence keys.

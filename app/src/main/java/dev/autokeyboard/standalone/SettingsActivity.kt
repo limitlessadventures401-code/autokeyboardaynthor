@@ -78,6 +78,9 @@ class SettingsActivity : Activity() {
         toggle(root, "Also open the keyboard then", "autoOpen", Prefs.autoOpen(this))
         root.addView(button("Choose themes for apps") { startActivity(Intent(this, AppsActivity::class.java)) })
         root.addView(TextView(this).apply { text = "Needs controller access switched on (under Games)." })
+        toggle(root, "Detect the game from its title in GameHub", "readTitles", Prefs.readTitles(this))
+        root.addView(TextView(this).apply { text = "Lets AutoKeyboard read text in GameHub, Winlator and GameNative. Open the game's page before pressing play." })
+        root.addView(button("Add a game shortcut to the home screen") { addGameShortcut() })
 
         section(root, "Customize")
         root.addView(button("Color each key") { startActivity(Intent(this, KeyColorsActivity::class.java)) })
